@@ -4,6 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
   <title>إدارة الصندوق اليومي</title>
+
+  <!-- إعدادات PWA والأيقونات لنشر GitHub Pages + Cloudflare -->
+  <meta name="theme-color" content="#0f4c4c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="يومية الصندوق" />
+  <link rel="manifest" href="./manifest.json?v=1.1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icons/icon-512.png" />
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <style>
@@ -11,13 +24,14 @@
       --bg: #f1f5f9; --card: #ffffff; --primary: #0f4c4c; --primary-hover: #0a3636;
       --sales-head: #4f6a6a; --pay-head: #008080;
       --emerald-soft: #ecfdf5; --emerald-txt: #047857;
+      --brown-soft: #f5ebe0; --brown-txt: #6b4423; --brown-border: #d5bda5;
       --indigo-soft: #eef2ff; --indigo-txt: #4338ca;
       --amber-soft: #fffbeb; --amber-txt: #b45309; --border: #e2e8f0;
       --text: #0f172a; --muted: #64748b; --danger: #dc2626; --radius: 16px;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; min-height: 100vh; }
-    .app { width: 100%; max-width: 520px; margin: 0 auto; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; min-height: 100vh; display: flex; flex-direction: column; }
+    .app { width: 100%; max-width: 520px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
 
     /* إزالة الظل الأزرق الشفاف وتحديد اللمس على الأزرار في الجوال */
     button,
@@ -63,13 +77,43 @@
     .confirm-summary .amt { font-size: 24px; font-weight: 800; color: var(--primary); margin: 4px 0; }
     .confirm-summary .sub { font-size: 12px; color: var(--muted); }
 
+    /* حركة الساعة الرملية في صناديق التأكيد */
+    .hourglass-wrap {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin: 0 0 12px; padding: 8px 12px; border-radius: 10px;
+      background: #f0fdfa; border: 1px solid #99f6e4; color: var(--primary);
+      font-size: 13px; font-weight: 700;
+    }
+    .hourglass-icon {
+      display: inline-flex; width: 20px; height: 20px;
+      animation: hourglassSpin 1.3s ease-in-out infinite;
+    }
+    @keyframes hourglassSpin {
+      0% { transform: rotate(0deg); }
+      45% { transform: rotate(180deg); }
+      55% { transform: rotate(180deg); }
+      100% { transform: rotate(360deg); }
+    }
+
     .topbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 4px 2px; }
     .header-row {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
     }
     .header-row::-webkit-scrollbar { display: none; }
-    .header-title { font-size: 15px; font-weight: 800; color: var(--primary); margin: 0; white-space: nowrap; flex-shrink: 0; }
+    .brand-block { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .brand-logo { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+    .brand-title-line { display: flex; align-items: center; gap: 6px; }
+    .header-title { font-size: 15px; font-weight: 800; color: var(--primary); margin: 0; white-space: nowrap; }
+    .version-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #e6f4f1; color: var(--primary); border: 1px solid #b2dfdb;
+      padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800;
+      white-space: nowrap; letter-spacing: 0.2px;
+    }
+    .header-date { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; margin-top: 1px; }
+
     .header-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; flex-shrink: 0; }
     .refresh-btn {
       border: 1px solid var(--border); background: #fff; color: var(--primary);
@@ -86,13 +130,18 @@
     }
     .logout-link { border: none; background: transparent; color: var(--danger); font-weight: 700; font-size: 11px; cursor: pointer; padding: 0; }
 
-    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .tabs { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
     .tabs::-webkit-scrollbar { display: none; }
     .tab-btn {
       flex: 0 0 auto; border: 1px solid var(--border); background: #fff; color: var(--muted);
       padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab-version {
+      flex: 0 0 auto; margin-inline-start: 2px;
+      padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: #e6f4f1; color: var(--primary); border: 1px solid #b2dfdb; white-space: nowrap;
+    }
 
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
@@ -114,9 +163,9 @@
       background: #fff; color: var(--text); border: 1px solid var(--border); border-radius: 14px;
       padding: 12px 14px; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
     }
-    .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .status-done { background: var(--emerald-soft); color: var(--emerald-txt); border: 1px solid #a7f3d0; }
-    .status-pending { background: var(--amber-soft); color: var(--amber-txt); border: 1px solid #fde68a; }
+    .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+    .status-open { background: var(--emerald-soft); color: var(--emerald-txt); border: 1px solid #a7f3d0; }
+    .status-closed { background: var(--brown-soft); color: var(--brown-txt); border: 1px solid var(--brown-border); }
 
     .cash-meta {
       font-size: 12px; color: var(--muted); background: #f8fafc; border: 1px dashed #cbd5e1;
@@ -127,7 +176,12 @@
       color: #fff; border-radius: 16px; padding: 16px 14px 14px; text-align: center; margin-bottom: 12px;
     }
     .net-label { font-size: 12px; opacity: 0.9; margin-bottom: 4px; font-weight: 600; }
-    .net-value { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+    .net-value { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+    .net-carry-line {
+      font-size: 12px; opacity: 0.9; font-weight: 600; margin-bottom: 8px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
     .sparkline-wrap { width: 100%; height: 42px; margin-bottom: 10px; }
     .net-stats-grid {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
@@ -135,10 +189,12 @@
     }
     .net-stat-card {
       background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px;
+      border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; align-items: center;
     }
-    .net-stat-card span { font-size: 11px; opacity: 0.88; font-weight: 600; }
+    .net-stat-card span { font-size: 11px; opacity: 0.9; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
     .net-stat-card b { font-size: 14px; font-weight: 800; }
+
+    .line-ico { width: 14px; height: 14px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .stack-col { display: flex; flex-direction: column; gap: 12px; }
@@ -191,6 +247,11 @@
     }
     .print-header { display: none; }
 
+    .app-footer {
+      text-align: center; font-size: 11px; color: var(--muted); font-weight: 700;
+      padding: 12px 4px 6px; margin-top: auto;
+    }
+
     @media (min-width: 900px) {
       body { padding: 20px 28px; }
       .app { max-width: 1280px; }
@@ -199,6 +260,7 @@
         background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 12px 18px;
       }
       .header-title { font-size: 19px; }
+      .brand-logo { width: 40px; height: 40px; }
       .refresh-btn, .user-chip, .user-name-link, .logout-link { font-size: 12px; }
       .user-name-link { max-width: 180px; }
       .desktop-split { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -207,7 +269,7 @@
 
     @media print {
       @page { size: landscape; margin: 10mm; }
-      .topbar, .no-print, .overlay { display: none !important; }
+      .topbar, .no-print, .overlay, .app-footer { display: none !important; }
       body { background: #fff; padding: 0; }
       .app { max-width: 100%; }
       .print-header {
@@ -228,7 +290,20 @@
 
 <div id="loginModal" class="overlay">
   <div class="modal-card">
-    <h2 style="margin:0 0 6px; color:var(--primary); font-size:19px; text-align:center;">تسجيل الدخول</h2>
+    <div style="display:flex; justify-content:center; margin-bottom:8px;">
+      <div class="brand-logo" style="width:52px; height:52px; border-radius:14px;">
+        <svg viewBox="0 0 64 64" width="100%" height="100%" aria-label="شعار دفتر اليومية والنقد">
+          <rect width="64" height="64" rx="14" fill="#0f4c4c"/>
+          <rect x="17" y="12" width="31" height="40" rx="5" fill="none" stroke="#ffffff" stroke-width="2.8"/>
+          <path d="M13 20h7M13 28h7M13 36h7M13 44h7" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M24 23h17M24 31h10M24 39h8" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M28 33l5 5 11-12" fill="none" stroke="#6ee7b7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="44" cy="44" r="9.5" fill="#d97706" stroke="#0f4c4c" stroke-width="2.2"/>
+          <text x="44" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" font-family="system-ui, sans-serif">$</text>
+        </svg>
+      </div>
+    </div>
+    <h2 style="margin:0 0 4px; color:var(--primary); font-size:19px; text-align:center;">تسجيل الدخول</h2>
     <p style="margin:0 0 14px; color:var(--muted); font-size:13px; text-align:center;">أهلاً و سهلاً بكم</p>
     <div class="field"><label>اسم المستخدم</label><input type="text" id="loginUser" placeholder="مثال: ahmad" autocomplete="username" /></div>
     <div class="field"><label>كلمة السر / الرمز</label><input type="password" id="loginPass" placeholder="••••" autocomplete="current-password" /></div>
@@ -266,9 +341,21 @@
       </div>
     </div>
 
+    <div id="modalLoadingBar" class="hourglass-wrap hidden" aria-live="polite">
+      <span class="hourglass-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 2h14M5 22h14"/>
+          <path d="M17 2v4a5 5 0 0 1-10 0V2"/>
+          <path d="M7 22v-4a5 5 0 0 1 10 0v4"/>
+          <path d="M8.5 6.5h7L12 11z" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <span>جاري المعالجة والإرسال...</span>
+    </div>
+
     <div class="grid-2">
       <button id="btnUnifiedConfirm" class="btn" onclick="submitUnifiedModal()">تأكيد</button>
-      <button class="btn btn-muted" onclick="closeUnifiedModal()">إلغاء</button>
+      <button id="btnUnifiedCancel" class="btn btn-muted" onclick="closeUnifiedModal()">إلغاء</button>
     </div>
   </div>
 </div>
@@ -276,7 +363,26 @@
 <div id="mainApp" class="app hidden">
   <div class="topbar no-print">
     <div class="header-row">
-      <h1 class="header-title">إدارة الصندوق اليومي</h1>
+      <div class="brand-block">
+        <div class="brand-logo">
+          <svg viewBox="0 0 64 64" width="100%" height="100%" aria-label="شعار دفتر اليومية والنقد">
+            <rect width="64" height="64" rx="14" fill="#0f4c4c"/>
+            <rect x="17" y="12" width="31" height="40" rx="5" fill="none" stroke="#ffffff" stroke-width="2.8"/>
+            <path d="M13 20h7M13 28h7M13 36h7M13 44h7" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M24 23h17M24 31h10M24 39h8" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M28 33l5 5 11-12" fill="none" stroke="#6ee7b7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="44" cy="44" r="9.5" fill="#d97706" stroke="#0f4c4c" stroke-width="2.2"/>
+            <text x="44" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" font-family="system-ui, sans-serif">$</text>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-line">
+            <h1 class="header-title">إدارة الصندوق اليومي</h1>
+            <span class="version-badge app-version-text">V 1.1</span>
+          </div>
+          <div id="headerDateText" class="header-date">-</div>
+        </div>
+      </div>
       <div class="header-actions">
         <button class="refresh-btn" title="تحديث" onclick="refreshCurrentPage()">↻ تحديث</button>
         <div class="user-chip">
@@ -294,6 +400,7 @@
       <button class="tab-btn" data-page="returns" onclick="showPage('returns', this)">🏷️ المرتجع</button>
       <button class="tab-btn admin-only" data-page="returnsArchive" onclick="showPage('returnsArchive', this)">🗃️ أرشيف المرتجع</button>
       <button class="tab-btn admin-only" data-page="users" onclick="showPage('users', this)">👥 المستخدمين</button>
+      <span class="tab-version app-version-text">V 1.1</span>
     </div>
   </div>
 
@@ -305,44 +412,68 @@
         <button class="toggle-bar" onclick="toggleCashSection()">
           <span style="display:flex; align-items:center; gap:8px;">
             <span>💵 الصندوق</span>
-            <span id="cashStatusBadge" class="status-pill status-pending">غير مُرحّل</span>
+            <span id="cashStatusBadge" class="status-pill status-open">اليوم مفتوح</span>
           </span>
           <span id="cashToggleIcon">▼</span>
         </button>
 
         <div id="cashSection" class="card hidden">
-          <div id="cashMetaLine" class="cash-meta">لم يتم ترحيل الصندوق لهذا التاريخ بعد.</div>
+          <div id="cashMetaLine" class="cash-meta">لم يتم اعتماد واغلاق اليوم بعد.</div>
           <div class="net-box">
             <div class="net-label">الناتج النهائي للصندوق</div>
             <div class="net-value" id="dashNet">0</div>
+            <div class="net-carry-line">
+              <svg class="line-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+              </svg>
+              <span>مدور:</span>
+              <b id="dashPrev">0</b>
+            </div>
             <div class="sparkline-wrap"><canvas id="cashSparkline"></canvas></div>
             <div class="net-stats-grid">
-              <div class="net-stat-card"><span>مدور سابق</span><b id="dashPrev">0</b></div>
-              <div class="net-stat-card"><span>الصندوق (يدوي)</span><b id="dashCashBoxSub">0</b></div>
-              <div class="net-stat-card"><span>مجموع المبيعات</span><b id="dashSalesTotalTop">0</b></div>
-              <div class="net-stat-card"><span>مجموع المدفوعات</span><b id="dashPayTotalTop">0</b></div>
+              <div class="net-stat-card">
+                <span>
+                  <svg class="line-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/>
+                  </svg>
+                  مبيعات
+                </span>
+                <b id="dashSalesTotalTop">0</b>
+              </div>
+              <div class="net-stat-card">
+                <span>
+                  <svg class="line-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
+                  </svg>
+                  مدفوعات
+                </span>
+                <b id="dashPayTotalTop">0</b>
+              </div>
             </div>
           </div>
           <div class="field">
-            <label>الصندوق (يدوي - إلزامي)</label>
-            <input type="number" step="any" id="cashBoxInput" placeholder="أدخل مبلغ الصندوق" oninput="onCashBoxInput()" />
+            <label>مدور الصندوق (يدوي - إلزامي)</label>
+            <input type="number" step="any" inputmode="numeric" id="cashBoxInput" placeholder="أدخل مبلغ مدور الصندوق" oninput="onCashBoxInput()" />
           </div>
           <button id="btnCash" class="btn" onclick="submitCashReport()">
-            <span id="btnCashIcon">←</span>
-            <span id="btnCashText">ترحيل الصندوق</span>
+            <span id="btnCashIcon">✓</span>
+            <span id="btnCashText">اعتماد واغلاق اليوم</span>
           </button>
         </div>
 
         <div class="card">
           <div class="card-title">⊕ ترحيل عملية جديدة</div>
-          <div class="field"><label>التاريخ</label><input type="date" id="txDate" onchange="loadDashboard()" /></div>
-          <div class="field"><label>اسم المادة</label><input type="text" id="txItem" placeholder="مثال: دجاج، لحمة، سلفة أحمد..." /></div>
-          <div class="grid-2">
-            <div class="field"><label>المبلغ</label><input type="number" step="any" id="txAmount" placeholder="0" /></div>
-            <div class="field">
-              <label>النوع</label>
-              <select id="txType"><option value="بيع">بيع</option><option value="مدفوعات">مدفوعات</option><option value="سلفة">سلفة</option></select>
-            </div>
+          <div class="field">
+            <label>النوع</label>
+            <select id="txType"><option value="بيع">بيع</option><option value="مدفوعات">مدفوعات</option><option value="سلفة">سلفة</option></select>
+          </div>
+          <div class="field">
+            <label>المبلغ (ل.س)</label>
+            <input type="number" step="any" inputmode="numeric" id="txAmount" placeholder="0" />
+          </div>
+          <div class="field">
+            <label>اسم المادة</label>
+            <input type="text" id="txItem" placeholder="مثال: دجاج، لحمة، سلفة أحمد..." />
           </div>
           <button id="btnSend" class="btn" onclick="submitTransaction()">← إرسال العملية</button>
         </div>
@@ -353,9 +484,9 @@
           <div class="card-title card-title-pay">💳 المدفوعات</div>
           <div class="table-wrap">
             <table class="table-pay">
-              <thead><tr><th>المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead>
+              <thead><tr><th>المادة</th><th>المبلغ</th><th>المستخدم</th><th>الوقت</th></tr></thead>
               <tbody id="todayPayBody"></tbody>
-              <tfoot><tr class="total-row"><td colspan="2">المجموع</td><td id="todayPayTotal">0</td></tr></tfoot>
+              <tfoot><tr class="total-row"><td colspan="2">المجموع</td><td colspan="2" id="todayPayTotal">0</td></tr></tfoot>
             </table>
           </div>
         </div>
@@ -363,9 +494,9 @@
           <div class="card-title card-title-sales">🛒 المبيعات</div>
           <div class="table-wrap">
             <table class="table-sales">
-              <thead><tr><th>المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead>
+              <thead><tr><th>المادة</th><th>المبلغ</th><th>المستخدم</th><th>الوقت</th></tr></thead>
               <tbody id="todaySalesBody"></tbody>
-              <tfoot><tr class="total-row"><td colspan="2">المجموع</td><td id="todaySalesTotal">0</td></tr></tfoot>
+              <tfoot><tr class="total-row"><td colspan="2">المجموع</td><td colspan="2" id="todaySalesTotal">0</td></tr></tfoot>
             </table>
           </div>
         </div>
@@ -393,8 +524,8 @@
         <div class="card-title">معلومات الصندوق لفترة البحث</div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>التاريخ</th><th>مدور سابق</th><th>المدفوعات</th><th>المبيعات</th><th>الصندوق</th><th>ناتج الصندوق</th><th>المستخدم</th></tr></thead>
-            <tbody id="searchCashBody"></tbody>
+            <thead><tr><th>التاريخ</th><th>مدور الصندوق</th><th>المدفوعات</th><th>المبيعات</th><th>الصندوق</th><th>ناتج الصندوق</th><th>المستخدم</th></tr></thead>
+            <tbody id="searchCashBody"><tr><td colspan="7" style="text-align:center;color:#94a3b8;">اختر الفترة واضغط زر «بحث» لعرض النتائج</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -404,7 +535,7 @@
           <div class="table-wrap">
             <table class="table-sales">
               <thead><tr><th>التاريخ</th><th>اسم المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead>
-              <tbody id="searchSalesBody"></tbody>
+              <tbody id="searchSalesBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">اضغط زر «بحث» لعرض النتائج</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -413,14 +544,14 @@
           <div class="table-wrap">
             <table class="table-pay">
               <thead><tr><th>التاريخ</th><th>اسم المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead>
-              <tbody id="searchPayBody"></tbody>
+              <tbody id="searchPayBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">اضغط زر «بحث» لعرض النتائج</td></tr></tbody>
             </table>
           </div>
         </div>
       </div>
       <div id="pdfTotalsBar" class="pdf-totals-bar">
-        <span>مجموع المبيعات: <b id="pdfSalesTotal">0</b></span>
-        <span>مجموع المدفوعات: <b id="pdfPayTotal">0</b></span>
+        <span>مبيعات: <b id="pdfSalesTotal">0</b></span>
+        <span>مدفوعات: <b id="pdfPayTotal">0</b></span>
       </div>
     </div>
   </div>
@@ -514,11 +645,16 @@
       <div class="table-wrap"><table><thead><tr><th>المعرف</th><th>الاسم الظاهر (عربي)</th><th>الصلاحية</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="usersBody"></tbody></table></div>
     </div>
   </div>
+
+  <footer class="app-footer no-print">
+    إدارة الصندوق اليومي — <span class="app-version-text">V 1.1</span>
+  </footer>
 </div>
 
 <div id="toast" class="toast"></div>
 
 <script>
+  const APP_VERSION = 'V 1.1';
   const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwLxZ-grkgRwyv44klpa0PCImjMGjkdvsARebzD7WcXdDeIkZNtCR2NwOnbRAMoLSA5/exec';
   const TZ = 'Asia/Damascus';
   const BUSINESS_DAY_CUTOFF_HOUR = 3;
@@ -537,6 +673,31 @@
     const map = {}; parts.forEach(p => { map[p.type] = p.value; });
     return `${map.year}-${map.month}-${map.day}`;
   }
+
+  function formatHeaderDate() {
+    const shifted = new Date(Date.now() - BUSINESS_DAY_CUTOFF_HOUR * 3600 * 1000);
+    try {
+      return new Intl.DateTimeFormat('ar-SY', {
+        timeZone: TZ, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      }).format(shifted);
+    } catch (e) {
+      return todayStr();
+    }
+  }
+
+  function extractTimeOnly(r) {
+    const raw = r && (r.time || r.sentAt || r.createdAt || r.timestamp || r.hour || '');
+    if (!raw) return '-';
+    const s = String(raw).trim();
+    const m = s.match(/(\d{1,2}:\d{2})/);
+    if (m) return m[1];
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+    }
+    return s;
+  }
+
   function escapeHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   function showToast(msg) {
     const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block';
@@ -544,6 +705,15 @@
   }
   function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
   function errMsg(err) { return (err && err.message) ? err.message : 'خطأ اتصال بالخادم.'; }
+
+  function setModalLoading(isLoading) {
+    const bar = document.getElementById('modalLoadingBar');
+    const btnConfirm = document.getElementById('btnUnifiedConfirm');
+    const btnCancel = document.getElementById('btnUnifiedCancel');
+    if (bar) bar.classList.toggle('hidden', !isLoading);
+    if (btnConfirm) btnConfirm.disabled = !!isLoading;
+    if (btnCancel) btnCancel.disabled = !!isLoading;
+  }
 
   async function callServer(fnName, ...args) {
     try {
@@ -579,12 +749,14 @@
   }
 
   function closeUnifiedModal() {
+    setModalLoading(false);
     modalMode = null; pendingCashPayload = null; pendingTxPayload = null; pendingReturnPayload = null; pendingDeleteUsername = '';
     document.getElementById('unifiedModal').classList.add('hidden');
     ['modalPassFields','modalCashSummary','modalTxSummary','modalReturnFields'].forEach(id => document.getElementById(id).classList.add('hidden'));
   }
 
   function showModalShell(mode, title, sub, btnClass, btnText) {
+    setModalLoading(false);
     modalMode = mode;
     document.getElementById('unifiedModalTitle').textContent = title;
     document.getElementById('unifiedModalSub').textContent = sub || '';
@@ -601,8 +773,8 @@
 
   function openCashConfirmModal(title, dateVal, netVal, boxVal) {
     document.getElementById('cashConfirmDate').textContent = dateVal;
-    document.getElementById('cashConfirmNet').textContent = fmt(netVal);
-    document.getElementById('cashConfirmBox').textContent = fmt(boxVal);
+    document.getElementById('cashConfirmNet').textContent = fmt(netVal) + ' ل.س';
+    document.getElementById('cashConfirmBox').textContent = fmt(boxVal) + ' ل.س';
     document.getElementById('modalCashSummary').classList.remove('hidden');
     showModalShell('cash', title, '', 'btn', 'تأكيد');
   }
@@ -610,17 +782,17 @@
   function openTxConfirmModal(payload) {
     pendingTxPayload = payload;
     document.getElementById('txConfirmMeta').textContent = `${payload.date} — ${payload.type}`;
-    document.getElementById('txConfirmAmount').textContent = fmt(payload.amount);
+    document.getElementById('txConfirmAmount').textContent = fmt(payload.amount) + ' ل.س';
     document.getElementById('txConfirmItem').textContent = payload.item;
     document.getElementById('modalTxSummary').classList.remove('hidden');
-    showModalShell('tx', 'تأكيد ترحيل العملية', 'راجع البيانات قبل الإرسال', 'btn', 'تأكيد الإرسال');
+    showModalShell('tx', 'تأكيد ارسال العملية', 'راجع البيانات قبل الإرسال', 'btn', 'تأكيد الإرسال');
   }
 
   function openReturnModal(sheetName, rowNum, item, amount) {
     pendingReturnPayload = { sheetName, rowNum, item, amount };
     document.getElementById('returnReasonInput').value = '';
     document.getElementById('modalReturnFields').classList.remove('hidden');
-    showModalShell('return', 'تأكيد إرجاع العملية', `${item} — ${fmt(amount)}`, 'btn btn-danger', 'تأكيد الإرجاع');
+    showModalShell('return', 'تأكيد إرجاع العملية', `${item} — ${fmt(amount)} ل.س`, 'btn btn-danger', 'تأكيد الإرجاع');
   }
 
   function openDeleteUserModal(username) {
@@ -641,37 +813,36 @@
   }
 
   function submitUnifiedModal() {
-    const btn = document.getElementById('btnUnifiedConfirm');
     if (modalMode === 'pass') {
       const oldPassword = document.getElementById('oldPassInput').value.trim();
       const newPassword = document.getElementById('newPassInput').value.trim();
       const confirmPassword = document.getElementById('confirmPassInput').value.trim();
       if (!oldPassword || !newPassword || !confirmPassword) { showToast('يرجى تعبئة جميع الحقول.'); return; }
       if (newPassword !== confirmPassword) { showToast('كلمة السر الجديدة غير متطابقة.'); return; }
-      btn.disabled = true;
+      setModalLoading(true);
       callServer('changeOwnPassword', sessionToken, { oldPassword, newPassword })
         .then(res => {
-          btn.disabled = false;
+          setModalLoading(false);
           if (!handleResponseGuard(res)) return;
           showToast(res.message);
           if (res.ok) closeUnifiedModal();
         })
-        .catch(() => { btn.disabled = false; });
+        .catch(() => { setModalLoading(false); });
     } else if (modalMode === 'cash' && pendingCashPayload) {
-      btn.disabled = true; const payload = pendingCashPayload;
+      setModalLoading(true); const payload = pendingCashPayload;
       callServer('saveCashReport', sessionToken, payload)
         .then(res => {
-          btn.disabled = false; closeUnifiedModal();
+          setModalLoading(false); closeUnifiedModal();
           if (!handleResponseGuard(res)) return;
           showToast(res.message);
           if (res.ok) applyDashboardFromResponse(res);
         })
-        .catch(() => { btn.disabled = false; closeUnifiedModal(); });
+        .catch(() => { setModalLoading(false); closeUnifiedModal(); });
     } else if (modalMode === 'tx' && pendingTxPayload) {
-      btn.disabled = true; const payload = pendingTxPayload;
+      setModalLoading(true); const payload = pendingTxPayload;
       callServer('addTransaction', sessionToken, payload)
         .then(res => {
-          btn.disabled = false; closeUnifiedModal();
+          setModalLoading(false); closeUnifiedModal();
           if (!handleResponseGuard(res)) return;
           showToast(res.message);
           if (res.ok) {
@@ -680,29 +851,29 @@
             applyDashboardFromResponse(res);
           }
         })
-        .catch(() => { btn.disabled = false; closeUnifiedModal(); });
+        .catch(() => { setModalLoading(false); closeUnifiedModal(); });
     } else if (modalMode === 'return' && pendingReturnPayload) {
       const reason = document.getElementById('returnReasonInput').value.trim();
       if (!reason) { showToast('يرجى كتابة سبب الإرجاع.'); return; }
-      btn.disabled = true; const payload = Object.assign({}, pendingReturnPayload, { reason });
+      setModalLoading(true); const payload = Object.assign({}, pendingReturnPayload, { reason });
       callServer('archiveAndDeleteTransaction', sessionToken, payload)
         .then(res => {
-          btn.disabled = false;
+          setModalLoading(false);
           if (!handleResponseGuard(res)) return;
           showToast(res.message);
           if (res.ok) { closeUnifiedModal(); loadReturnables(); }
         })
-        .catch(() => { btn.disabled = false; });
+        .catch(() => { setModalLoading(false); });
     } else if (modalMode === 'deleteUser' && pendingDeleteUsername) {
-      btn.disabled = true; const target = pendingDeleteUsername;
+      setModalLoading(true); const target = pendingDeleteUsername;
       callServer('deleteUserAccount', sessionToken, target)
         .then(res => {
-          btn.disabled = false; closeUnifiedModal();
+          setModalLoading(false); closeUnifiedModal();
           if (!handleResponseGuard(res)) return;
           showToast(res.message);
           if (res.ok) loadUsers();
         })
-        .catch(() => { btn.disabled = false; closeUnifiedModal(); });
+        .catch(() => { setModalLoading(false); });
     }
   }
 
@@ -731,6 +902,7 @@
   function activateSession(sess) {
     sessionToken = sess.token;
     document.getElementById('currentUserName').textContent = sess.name;
+    document.getElementById('headerDateText').textContent = formatHeaderDate();
     applyRolePermissions(sess.role);
     document.getElementById('loginModal').classList.add('hidden');
     document.getElementById('mainApp').classList.remove('hidden');
@@ -758,7 +930,11 @@
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('page-' + id).classList.add('active');
     if (btn) btn.classList.add('active');
-    refreshCurrentPage();
+
+    // منع جلب بيانات البحث تلقائياً عند الانتقال إلى تبويب البحث
+    if (id !== 'search') {
+      refreshCurrentPage();
+    }
   }
 
   function refreshCurrentPage() {
@@ -791,8 +967,7 @@
   function updateLiveCashNet() {
     const rawVal = String(document.getElementById('cashBoxInput').value ?? '').trim();
     const hasNum = (rawVal !== '' && isFinite(Number(rawVal))), boxNum = hasNum ? Number(rawVal) : 0;
-    document.getElementById('dashNet').textContent = fmt(computeCashNet(boxNum));
-    document.getElementById('dashCashBoxSub').textContent = hasNum ? fmt(boxNum) : '0';
+    document.getElementById('dashNet').textContent = fmt(computeCashNet(boxNum)) + ' ل.س';
   }
 
   function renderSparkline(series) {
@@ -811,7 +986,8 @@
   function onCashBoxInput() { document.getElementById('cashBoxInput').classList.remove('input-error'); updateLiveCashNet(); }
 
   function loadDashboard() {
-    const dateVal = document.getElementById('txDate').value || todayStr();
+    const dateVal = todayStr();
+    document.getElementById('headerDateText').textContent = formatHeaderDate();
     callServer('getDashboardData', sessionToken, dateVal)
       .then(res => { if (handleResponseGuard(res)) renderDashboard(res); })
       .catch(() => {});
@@ -825,9 +1001,9 @@
       paymentsTotal: Number(data.paymentsTotal || 0), cashBox: data.cashBox,
       cashBoxSeries: Array.isArray(data.cashBoxSeries) ? data.cashBoxSeries : []
     };
-    document.getElementById('dashPrev').textContent = fmt(currentDashTotals.prevCarry);
-    document.getElementById('dashSalesTotalTop').textContent = fmt(currentDashTotals.salesTotal);
-    document.getElementById('dashPayTotalTop').textContent = fmt(currentDashTotals.paymentsTotal);
+    document.getElementById('dashPrev').textContent = fmt(currentDashTotals.prevCarry) + ' ل.س';
+    document.getElementById('dashSalesTotalTop').textContent = fmt(currentDashTotals.salesTotal) + ' ل.س';
+    document.getElementById('dashPayTotalTop').textContent = fmt(currentDashTotals.paymentsTotal) + ' ل.س';
 
     const banner = document.getElementById('dayLockBanner');
     if (policy.locked && policy.reason) { banner.textContent = '🔒 ' + policy.reason; banner.classList.remove('hidden'); }
@@ -844,28 +1020,30 @@
 
     const badge = document.getElementById('cashStatusBadge'), meta = document.getElementById('cashMetaLine');
     if (currentCashReported) {
-      badge.textContent = 'مُرحّل ✓'; badge.className = 'status-pill status-done';
-      document.getElementById('btnCashText').textContent = 'تحديث ترحيل الصندوق';
-      meta.textContent = `مُرحّل للتاريخ ${data.dateKey} بقيمة ${fmt(data.cashBox)} — المستخدم: ${data.cashReporterName || '-'}`;
+      badge.textContent = 'اليوم مغلق'; badge.className = 'status-pill status-closed';
+      document.getElementById('btnCashIcon').textContent = '✓';
+      document.getElementById('btnCashText').textContent = 'تحديث اعتماد واغلاق اليوم';
+      meta.textContent = `مغلق للتاريخ ${data.dateKey} بقيمة ${fmt(data.cashBox)} ل.س — المستخدم: ${data.cashReporterName || '-'}`;
     } else {
-      badge.textContent = 'غير مُرحّل'; badge.className = 'status-pill status-pending';
-      document.getElementById('btnCashText').textContent = 'ترحيل الصندوق';
-      meta.textContent = `لم يتم ترحيل الصندوق للتاريخ ${data.dateKey} بعد.`;
+      badge.textContent = 'اليوم مفتوح'; badge.className = 'status-pill status-open';
+      document.getElementById('btnCashIcon').textContent = '✓';
+      document.getElementById('btnCashText').textContent = 'اعتماد واغلاق اليوم';
+      meta.textContent = `اليوم مفتوح للتاريخ ${data.dateKey} — لم يتم الاعتماد والإغلاق بعد.`;
     }
 
     document.getElementById('todayPayBody').innerHTML = (data.payments && data.payments.length)
-      ? data.payments.map(r => `<tr><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('')
-      : '<tr><td colspan="3" style="text-align:center;color:#94a3b8;">لا توجد مدفوعات</td></tr>';
+      ? data.payments.map(r => `<tr><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td><td>${escapeHtml(extractTimeOnly(r))}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد مدفوعات</td></tr>';
     document.getElementById('todayPayTotal').textContent = fmt(currentDashTotals.paymentsTotal);
 
     document.getElementById('todaySalesBody').innerHTML = (data.sales && data.sales.length)
-      ? data.sales.map(r => `<tr><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('')
-      : '<tr><td colspan="3" style="text-align:center;color:#94a3b8;">لا توجد مبيعات</td></tr>';
+      ? data.sales.map(r => `<tr><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td><td>${escapeHtml(extractTimeOnly(r))}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد مبيعات</td></tr>';
     document.getElementById('todaySalesTotal').textContent = fmt(currentDashTotals.salesTotal);
   }
 
   function submitTransaction() {
-    const date = document.getElementById('txDate').value || todayStr();
+    const date = todayStr();
     const item = document.getElementById('txItem').value.trim();
     const amount = Number(document.getElementById('txAmount').value);
     const type = document.getElementById('txType').value;
@@ -875,11 +1053,11 @@
 
   function submitCashReport() {
     const inputEl = document.getElementById('cashBoxInput'), rawVal = String(inputEl.value ?? '').trim();
-    if (rawVal === '' || !isFinite(Number(rawVal))) { inputEl.classList.add('input-error'); inputEl.focus(); showToast('يرجى إدخال مبلغ الصندوق اليدوي أولاً.'); return; }
-    const dateVal = document.getElementById('txDate').value || todayStr(), numVal = Number(rawVal);
+    if (rawVal === '' || !isFinite(Number(rawVal))) { inputEl.classList.add('input-error'); inputEl.focus(); showToast('يرجى إدخال مبلغ مدور الصندوق أولاً.'); return; }
+    const dateVal = todayStr(), numVal = Number(rawVal);
     const computedNet = computeCashNet(numVal);
     pendingCashPayload = { date: dateVal, cashBox: numVal };
-    openCashConfirmModal(currentCashReported ? 'تحديث ترحيل الصندوق' : 'تأكيد ترحيل الصندوق', dateVal, computedNet, numVal);
+    openCashConfirmModal(currentCashReported ? 'تحديث اعتماد واغلاق اليوم' : 'تأكيد اعتماد واغلاق اليوم', dateVal, computedNet, numVal);
   }
 
   function getSearchRangeLabel() {
@@ -968,7 +1146,7 @@
     r = pushRow(['معلومات الصندوق لفترة البحث', '', '', '', '', '', '', ''], Array(8).fill(subHdrStyle));
     merges.push({ s: { r, c: 0 }, e: { r, c: 7 } });
 
-    r = pushRow(['التاريخ', 'مدور سابق', 'المدفوعات', 'المبيعات', 'الصندوق', 'ناتج الصندوق', 'المستخدم', ''], Array(8).fill(cashHdrStyle));
+    r = pushRow(['التاريخ', 'مدور الصندوق', 'المدفوعات', 'المبيعات', 'الصندوق', 'ناتج الصندوق', 'المستخدم', ''], Array(8).fill(cashHdrStyle));
     merges.push({ s: { r, c: 6 }, e: { r, c: 7 } });
 
     cashRows.forEach(row => {
@@ -1020,8 +1198,8 @@
     const salesFormula = sList.length ? `=SUM(C${dataStartRow1}:C${dataEndRow1})` : 0;
     const payFormula = pList.length ? `=SUM(G${dataStartRow1}:G${dataEndRow1})` : 0;
     r = pushRow([
-      'مجموع المبيعات', '', salesFormula, '',
-      'مجموع المدفوعات', '', payFormula, ''
+      'مبيعات', '', salesFormula, '',
+      'مدفوعات', '', payFormula, ''
     ], Array(8).fill(totStyle));
     merges.push({ s: { r, c: 0 }, e: { r, c: 1 } });
     merges.push({ s: { r, c: 2 }, e: { r, c: 3 } });
@@ -1218,11 +1396,13 @@
   }
 
   window.onload = function () {
+    document.querySelectorAll('.app-version-text').forEach(el => { el.textContent = APP_VERSION; });
     const t = todayStr();
-    ['txDate','searchFrom','searchTo','itemTo','archTo'].forEach(id => document.getElementById(id).value = t);
+    ['searchFrom','searchTo','itemTo','archTo'].forEach(id => document.getElementById(id).value = t);
     document.getElementById('itemFrom').value = t.slice(0, 8) + '01';
     document.getElementById('archFrom').value = t.slice(0, 8) + '01';
     document.getElementById('analyticsMonth').value = t.slice(0, 7);
+    document.getElementById('headerDateText').textContent = formatHeaderDate();
 
     const saved = localStorage.getItem(SESSION_STORAGE_KEY);
     if (saved) {
