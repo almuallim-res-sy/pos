@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
   <title>إدارة الصندوق اليومي</title>
 
-  <!-- إعدادات PWA والأيقونات المدمجة (تعمل مباشرة دون الحاجة لملفات خارجية) -->
+  <!-- إعدادات PWA والأيقونات بمسارات GitHub في المجلد الرئيسي -->
   <meta name="theme-color" content="#0f4c4c" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="يومية الصندوق" />
-  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%20%22%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D8%B5%D9%86%D8%AF%D9%88%D9%82%20%D8%A7%D9%84%D9%8A%D9%88%D9%85%D9%8A%22%2C%20%22short_name%22%3A%20%22%D9%8A%D9%88%D9%85%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B5%D9%86%D8%AF%D9%88%D9%82%22%2C%20%22start_url%22%3A%20%22.%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22background_color%22%3A%20%22%23f1f5f9%22%2C%20%22theme_color%22%3A%20%22%230f4c4c%22%2C%20%22icons%22%3A%20%5B%7B%22src%22%3A%20%22data%3Aimage/svg%2Bxml%2C%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%25230f4c4c%27/%3E%3Crect%20x%3D%2717%27%20y%3D%2712%27%20width%3D%2731%27%20height%3D%2740%27%20rx%3D%275%27%20fill%3D%27none%27%20stroke%3D%27%2523ffffff%27%20stroke-width%3D%272.8%27/%3E%3Cpath%20d%3D%27M13%2020h7M13%2028h7M13%2036h7M13%2044h7%27%20stroke%3D%27%2523ffffff%27%20stroke-width%3D%272.8%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M24%2023h17M24%2031h10M24%2039h8%27%20stroke%3D%27%2523cbd5e1%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M28%2033l5%205%2011-12%27%20fill%3D%27none%27%20stroke%3D%27%25236ee7b7%27%20stroke-width%3D%273.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3Ccircle%20cx%3D%2744%27%20cy%3D%2744%27%20r%3D%279.5%27%20fill%3D%27%2523d97706%27%20stroke%3D%27%25230f4c4c%27%20stroke-width%3D%272.2%27/%3E%3Ctext%20x%3D%2744%27%20y%3D%2748%27%20text-anchor%3D%27middle%27%20font-size%3D%2711%27%20font-weight%3D%27800%27%20fill%3D%27%2523ffffff%27%20font-family%3D%27system-ui%2C%20sans-serif%27%3E%24%3C/text%3E%3C/svg%3E%22%2C%20%22sizes%22%3A%20%22any%22%2C%20%22type%22%3A%20%22image/svg%2Bxml%22%2C%20%22purpose%22%3A%20%22any%20maskable%22%7D%5D%7D" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f4c4c'/><rect x='17' y='12' width='31' height='40' rx='5' fill='none' stroke='%23ffffff' stroke-width='2.8'/><path d='M13 20h7M13 28h7M13 36h7M13 44h7' stroke='%23ffffff' stroke-width='2.8' stroke-linecap='round'/><path d='M24 23h17M24 31h10M24 39h8' stroke='%23cbd5e1' stroke-width='2.2' stroke-linecap='round'/><path d='M28 33l5 5 11-12' fill='none' stroke='%236ee7b7' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='44' cy='44' r='9.5' fill='%23d97706' stroke='%230f4c4c' stroke-width='2.2'/><text x='44' y='48' text-anchor='middle' font-size='11' font-weight='800' fill='%23ffffff' font-family='system-ui, sans-serif'>$</text></svg>" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f4c4c'/><rect x='17' y='12' width='31' height='40' rx='5' fill='none' stroke='%23ffffff' stroke-width='2.8'/><path d='M13 20h7M13 28h7M13 36h7M13 44h7' stroke='%23ffffff' stroke-width='2.8' stroke-linecap='round'/><path d='M24 23h17M24 31h10M24 39h8' stroke='%23cbd5e1' stroke-width='2.2' stroke-linecap='round'/><path d='M28 33l5 5 11-12' fill='none' stroke='%236ee7b7' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='44' cy='44' r='9.5' fill='%23d97706' stroke='%230f4c4c' stroke-width='2.2'/><text x='44' y='48' text-anchor='middle' font-size='11' font-weight='800' fill='%23ffffff' font-family='system-ui, sans-serif'>$</text></svg>" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -84,6 +84,7 @@
     .header-row::-webkit-scrollbar { display: none; }
     .brand-block { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .brand-logo { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .brand-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
     .brand-title-line { display: flex; align-items: center; gap: 6px; }
     .header-title { font-size: 15px; font-weight: 800; color: var(--primary); margin: 0; white-space: nowrap; }
@@ -273,15 +274,7 @@
   <div class="modal-card">
     <div style="display:flex; justify-content:center; margin-bottom:8px;">
       <div class="brand-logo" style="width:52px; height:52px; border-radius:14px;">
-        <svg viewBox="0 0 64 64" width="100%" height="100%" aria-label="شعار دفتر اليومية والنقد">
-          <rect width="64" height="64" rx="14" fill="#0f4c4c"/>
-          <rect x="17" y="12" width="31" height="40" rx="5" fill="none" stroke="#ffffff" stroke-width="2.8"/>
-          <path d="M13 20h7M13 28h7M13 36h7M13 44h7" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-          <path d="M24 23h17M24 31h10M24 39h8" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M28 33l5 5 11-12" fill="none" stroke="#6ee7b7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="44" cy="44" r="9.5" fill="#d97706" stroke="#0f4c4c" stroke-width="2.2"/>
-          <text x="44" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" font-family="system-ui, sans-serif">$</text>
-        </svg>
+        <img src="./icon.png" alt="شعار إدارة الصندوق اليومي" />
       </div>
     </div>
     <h2 style="margin:0 0 4px; color:var(--primary); font-size:19px; text-align:center;">تسجيل الدخول</h2>
@@ -346,20 +339,12 @@
     <div class="header-row">
       <div class="brand-block">
         <div class="brand-logo">
-          <svg viewBox="0 0 64 64" width="100%" height="100%" aria-label="شعار دفتر اليومية والنقد">
-            <rect width="64" height="64" rx="14" fill="#0f4c4c"/>
-            <rect x="17" y="12" width="31" height="40" rx="5" fill="none" stroke="#ffffff" stroke-width="2.8"/>
-            <path d="M13 20h7M13 28h7M13 36h7M13 44h7" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-            <path d="M24 23h17M24 31h10M24 39h8" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M28 33l5 5 11-12" fill="none" stroke="#6ee7b7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="44" cy="44" r="9.5" fill="#d97706" stroke="#0f4c4c" stroke-width="2.2"/>
-            <text x="44" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" font-family="system-ui, sans-serif">$</text>
-          </svg>
+          <img src="./icon.png" alt="شعار إدارة الصندوق اليومي" />
         </div>
         <div class="brand-text">
           <div class="brand-title-line">
             <h1 class="header-title">إدارة الصندوق اليومي</h1>
-            <span class="version-badge app-version-text">V 1.1</span>
+            <span class="version-badge app-version-text">V 1.2</span>
           </div>
           <div id="headerDateText" class="header-date">-</div>
         </div>
@@ -381,7 +366,7 @@
       <button class="tab-btn" data-page="returns" onclick="showPage('returns', this)">🏷️ المرتجع</button>
       <button class="tab-btn admin-only" data-page="returnsArchive" onclick="showPage('returnsArchive', this)">🗃️ أرشيف المرتجع</button>
       <button class="tab-btn admin-only" data-page="users" onclick="showPage('users', this)">👥 المستخدمين</button>
-      <span class="tab-version app-version-text">V 1.1</span>
+      <span class="tab-version app-version-text">V 1.2</span>
     </div>
   </div>
 
@@ -628,14 +613,14 @@
   </div>
 
   <footer class="app-footer no-print">
-    إدارة الصندوق اليومي — <span class="app-version-text">V 1.1</span>
+    إدارة الصندوق اليومي — <span class="app-version-text">V 1.2</span>
   </footer>
 </div>
 
 <div id="toast" class="toast"></div>
 
 <script>
-  const APP_VERSION = 'V 1.1';
+  const APP_VERSION = 'V 1.2';
   const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwLxZ-grkgRwyv44klpa0PCImjMGjkdvsARebzD7WcXdDeIkZNtCR2NwOnbRAMoLSA5/exec';
   const TZ = 'Asia/Damascus';
   const BUSINESS_DAY_CUTOFF_HOUR = 3;
