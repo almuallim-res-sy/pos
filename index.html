@@ -419,6 +419,7 @@
           <div class="field">
             <label>النوع</label>
             <select id="txType">
+              <option value="" disabled selected>اختر نوع العملية</option>
               <option value="بيع">بيع</option>
               <option value="مدفوعات">مدفوعات</option>
               <option value="سلفة">سلفة</option>
@@ -650,7 +651,6 @@
     const s = String(raw).trim();
     if (!s) return '-';
 
-    // مطابقة HH:MM أو HH:MM:SS سواء بنظام 24 أو 12 ساعة
     const m = s.match(/(\d{1,2}:\d{2})(?::\d{2})?\s*(AM|PM|ص|م)?/i);
     if (m) {
       let hhmm = m[1];
@@ -830,6 +830,7 @@
           if (res.ok) {
             document.getElementById('txItem').value = '';
             document.getElementById('txAmount').value = '';
+            document.getElementById('txType').selectedIndex = 0;
             applyDashboardFromResponse(res);
           }
         })
@@ -914,7 +915,6 @@
     document.getElementById('page-' + id).classList.add('active');
     if (btn) btn.classList.add('active');
 
-    // منع البحث التلقائي في صفحة البحث ومنع تحميل أرشيف المرتجع تلقائياً
     if (id === 'search') {
       return;
     }
@@ -1044,10 +1044,18 @@
   function submitTransaction() {
     const date = todayStr();
     const time = getCurrentTimeHHMM();
+    const type = document.getElementById('txType').value;
     const item = document.getElementById('txItem').value.trim();
     const amount = Number(document.getElementById('txAmount').value);
-    const type = document.getElementById('txType').value;
-    if (!item || !isFinite(amount) || amount === 0) { showToast('يرجى تعبئة المادة والمبلغ بشكل صحيح.'); return; }
+    if (!type) {
+      showToast('يرجى اختيار نوع العملية أولاً.');
+      document.getElementById('txType').focus();
+      return;
+    }
+    if (!item || !isFinite(amount) || amount === 0) {
+      showToast('يرجى تعبئة المادة والمبلغ بشكل صحيح.');
+      return;
+    }
     openTxConfirmModal({ date, time, item, amount, type });
   }
 
@@ -1420,7 +1428,6 @@
     document.getElementById('analyticsMonth').value = t.slice(0, 7);
     document.getElementById('headerDateText').textContent = formatHeaderDate();
 
-    // دعم زر Enter في شاشة الدخول والمودال الموحد
     const loginPass = document.getElementById('loginPass');
     if (loginPass) loginPass.addEventListener('keydown', e => { if (e.key === 'Enter') submitLogin(); });
     const loginUser = document.getElementById('loginUser');
