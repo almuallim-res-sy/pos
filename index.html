@@ -259,7 +259,7 @@
 </head>
 <body>
 
-<div id="loginModal" class="overlay">
+<div id="loginModal" class="overlay hidden">
   <div class="modal-card">
     <div style="display:flex; justify-content:center; margin-bottom:8px;">
       <div class="brand-logo" style="width:52px; height:52px; border-radius:14px;">
@@ -1441,6 +1441,7 @@
       try {
         const s = JSON.parse(saved);
         if (s && s.token && s.businessDay === t) {
+          document.getElementById('loginModal').classList.add('hidden');
           callServer('checkSession', s.token)
             .then(chk => {
               if (chk && chk.ok) activateSession(chk.session); else forceRelogin();
