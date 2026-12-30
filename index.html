@@ -4,7 +4,7 @@
   <title>صندوقي</title>
 
   <!-- إعدادات PWA والأيقونات بمسارات GitHub في المجلد الرئيسي -->
-  <meta name="theme-color" content="#0f4c4c">
+  <meta name="theme-color" content="#006D32">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,7 +24,7 @@
           dir: 'rtl',
           lang: 'ar',
           background_color: '#f1f5f9',
-          theme_color: '#0f4c4c',
+          theme_color: '#006D32',
           icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
         };
         var blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
@@ -37,12 +37,12 @@
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-  <style data-stitch-css-vh="f75e430513f3c6db===
+  <style data-stitch-css-vh="be3d65d3a91512ca===
     :root {
-      --bg: #f1f5f9; --card: #ffffff; --primary: #0f4c4c; --primary-hover: #0a3636;
-      --sales-head: #0B4F4A; --sales-soft: #ECFDF5; --sales-border: #A7F3D0; --sales-txt: #047857;
-      --pay-head: #1E3A5F; --pay-soft: #EFF6FF; --pay-border: #BFDBFE; --pay-txt: #1E3A5F;
-      --emerald-soft: #ecfdf5; --emerald-txt: #047857;
+      --bg: #f1f5f9; --card: #ffffff; --primary: #006D32; --primary-hover: #005224;
+      --sales-head: #006D32; --sales-soft: #ECFDF5; --sales-border: #A7DFBF; --sales-txt: #006D32;
+      --pay-head: #6D003B; --pay-soft: #FDF2F8; --pay-border: #F3D1E1; --pay-txt: #6D003B;
+      --emerald-soft: #ECFDF5; --emerald-txt: #006D32;
       --brown-soft: #f5ebe0; --brown-txt: #6b4423; --brown-border: #d5bda5;
       --indigo-soft: #eef2ff; --indigo-txt: #4338ca;
       --amber-soft: #fffbeb; --amber-txt: #b45309; --border: #e2e8f0;
@@ -94,7 +94,7 @@
     .hourglass-wrap {
       display: flex; align-items: center; justify-content: center; gap: 8px;
       margin: 0 0 12px; padding: 8px 12px; border-radius: 10px;
-      background: #f0fdfa; border: 1px solid #99f6e4; color: var(--primary);
+      background: #ECFDF5; border: 1px solid #A7DFBF; color: var(--primary);
       font-size: 13px; font-weight: 700;
     }
     .hourglass-icon {
@@ -110,9 +110,9 @@
 
     .topbar {
       display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
-      background: linear-gradient(135deg, #0f4c4c 0%, #093d34 100%);
+      background: linear-gradient(135deg, #006D32 0%, #004D23 68%, #52002C 100%);
       border-radius: 14px; padding: 9px 12px; color: #ffffff;
-      box-shadow: 0 4px 14px rgba(15, 76, 76, 0.18);
+      box-shadow: 0 4px 14px rgba(0, 109, 50, 0.22);
     }
     .header-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -184,6 +184,17 @@
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
       overflow: hidden; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
+    .summary-table-card:has(.pay-hdr) { border-color: #E3B8CD; }
+    .summary-table-card:has(.sales-hdr) { border-color: #A7DFBF; }
+    .summary-table-card:has(.neutral-hdr) { border-color: #B7DEC8; }
+    .new-tx-card {
+      border-color: #B7DEC8;
+      border-top: 3.5px solid transparent;
+      background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(90deg, #6D003B 0%, #006D32 100%);
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+    }
+    #cashSection { border-color: #B7DEC8; }
     .tbl-summary-btn {
       width: 100%; border: none; padding: 12px 14px; color: #fff; cursor: pointer;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -207,7 +218,7 @@
     .summary-table-2col th, .summary-table-2col td { padding: 9px 12px; }
     .summary-table-2col th:last-child, .summary-table-2col td:last-child { text-align: left; white-space: nowrap; font-weight: 800; font-size: 13px; }
     .summary-table-pay thead tr { background: var(--pay-soft); color: var(--pay-txt); border-bottom: 1px solid var(--pay-border); }
-    .summary-table-sales thead tr { background: var(--sales-soft); color: #065F46; border-bottom: 1px solid var(--sales-border); }
+    .summary-table-sales thead tr { background: var(--sales-soft); color: #006D32; border-bottom: 1px solid var(--sales-border); }
     .summary-table-neutral thead tr { background: #f1f5f9; color: var(--primary); border-bottom: 1px solid var(--border); }
     .summary-table tbody tr { border-bottom: 1px solid #f1f5f9; }
     .summary-table tbody tr:last-child { border-bottom: none; }
@@ -232,7 +243,7 @@
     }
     .export-pill:active { transform: scale(0.97); }
     .export-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
-    .export-pill-excel { background: #ecfdf5; color: #15803d; border-color: #bbf7d0; }
+    .export-pill-excel { background: #ECFDF5; color: #006D32; border-color: #A7DFBF; }
     .export-pill-pdf { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 
     .search-inline-row {
@@ -256,7 +267,7 @@
 
     .toggle-bar {
       width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: #fff; color: var(--text); border: 1px solid var(--border); border-radius: 14px;
+      background: #fff; color: var(--text); border: 1px solid #DFC1CF; border-radius: 14px;
       padding: 12px 14px; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
     }
     .status-pill {
@@ -268,7 +279,7 @@
     .status-dot {
       width: 7px; height: 7px; border-radius: 999px; background: currentColor; flex-shrink: 0;
     }
-    .status-open { background: var(--emerald-soft); color: var(--emerald-txt); border: 1px solid #a7f3d0; }
+    .status-open { background: var(--emerald-soft); color: var(--emerald-txt); border: 1px solid #A7DFBF; }
     .status-closed { background: var(--pay-soft); color: var(--pay-head); border: 1px solid var(--pay-border); }
 
     .cash-meta {
@@ -276,7 +287,7 @@
       border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; font-variant-numeric: tabular-nums;
     }
     .net-box {
-      position: relative; overflow: hidden; background: linear-gradient(135deg, #0f5c4e 0%, #093d34 100%);
+      position: relative; overflow: hidden; background: linear-gradient(135deg, #006D32 0%, #004D23 100%);
       color: #fff; border-radius: 16px; padding: 16px 14px 14px; text-align: center; margin-bottom: 12px;
     }
     .net-label { font-size: 12px; opacity: 0.9; margin-bottom: 4px; font-weight: 600; }
@@ -306,7 +317,7 @@
     .mini-card { border-radius: 12px; padding: 10px 8px; text-align: center; border: 1px solid var(--border); background: #fff; }
     .mini-card .lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
     .mini-card .val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .mini-sales { background: var(--emerald-soft); color: var(--emerald-txt); border-color: #bbf7d0; }
+    .mini-sales { background: var(--emerald-soft); color: var(--emerald-txt); border-color: #A7DFBF; }
     .mini-pay { background: var(--pay-soft); color: var(--pay-txt); border-color: var(--pay-border); }
     .mini-adv { background: var(--amber-soft); color: var(--amber-txt); border-color: #fde68a; }
 
@@ -326,7 +337,7 @@
     .btn:hover:not(:disabled) { background: var(--primary-hover); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-muted { background: #64748b; }
-    .btn-excel { background: #15803d; }
+    .btn-excel { background: #006D32; }
     .btn-pdf { background: #b91c1c; }
     .btn-edit { background: #0284c7; padding: 6px 10px; font-size: 12px; width: auto; border-radius: 8px; }
     .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 12px; width: auto; border-radius: 8px; }
@@ -336,7 +347,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
     th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
     th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; }
-    .table-sales thead th { background: var(--sales-soft); color: #065F46; }
+    .table-sales thead th { background: var(--sales-soft); color: #006D32; }
     .table-pay thead th { background: var(--pay-soft); color: var(--pay-txt); }
     .total-row { font-weight: 800; background: #f8fafc; color: var(--text); }
     .pdf-totals-bar { display: none; }
@@ -418,10 +429,10 @@
     }
   ">
     :root {
-      --bg: #f1f5f9; --card: #ffffff; --primary: #0f4c4c; --primary-hover: #0a3636;
-      --sales-head: #0B4F4A; --sales-soft: #ECFDF5; --sales-border: #A7F3D0; --sales-txt: #047857;
-      --pay-head: #1E3A5F; --pay-soft: #EFF6FF; --pay-border: #BFDBFE; --pay-txt: #1E3A5F;
-      --emerald-soft: #ecfdf5; --emerald-txt: #047857;
+      --bg: #f1f5f9; --card: #ffffff; --primary: #006D32; --primary-hover: #005224;
+      --sales-head: #006D32; --sales-soft: #ECFDF5; --sales-border: #A7DFBF; --sales-txt: #006D32;
+      --pay-head: #6D003B; --pay-soft: #FDF2F8; --pay-border: #F3D1E1; --pay-txt: #6D003B;
+      --emerald-soft: #ECFDF5; --emerald-txt: #006D32;
       --brown-soft: #f5ebe0; --brown-txt: #6b4423; --brown-border: #d5bda5;
       --indigo-soft: #eef2ff; --indigo-txt: #4338ca;
       --amber-soft: #fffbeb; --amber-txt: #b45309; --border: #e2e8f0;
@@ -473,7 +484,7 @@
     .hourglass-wrap {
       display: flex; align-items: center; justify-content: center; gap: 8px;
       margin: 0 0 12px; padding: 8px 12px; border-radius: 10px;
-      background: #f0fdfa; border: 1px solid #99f6e4; color: var(--primary);
+      background: #ECFDF5; border: 1px solid #A7DFBF; color: var(--primary);
       font-size: 13px; font-weight: 700;
     }
     .hourglass-icon {
@@ -489,9 +500,9 @@
 
     .topbar {
       display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
-      background: linear-gradient(135deg, #0f4c4c 0%, #093d34 100%);
+      background: linear-gradient(135deg, #006D32 0%, #004D23 68%, #52002C 100%);
       border-radius: 14px; padding: 9px 12px; color: #ffffff;
-      box-shadow: 0 4px 14px rgba(15, 76, 76, 0.18);
+      box-shadow: 0 4px 14px rgba(0, 109, 50, 0.22);
     }
     .header-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -563,6 +574,17 @@
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
       overflow: hidden; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
+    .summary-table-card:has(.pay-hdr) { border-color: #E3B8CD; }
+    .summary-table-card:has(.sales-hdr) { border-color: #A7DFBF; }
+    .summary-table-card:has(.neutral-hdr) { border-color: #B7DEC8; }
+    .new-tx-card {
+      border-color: #B7DEC8;
+      border-top: 3.5px solid transparent;
+      background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(90deg, #6D003B 0%, #006D32 100%);
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+    }
+    #cashSection { border-color: #B7DEC8; }
     .tbl-summary-btn {
       width: 100%; border: none; padding: 12px 14px; color: #fff; cursor: pointer;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -586,7 +608,7 @@
     .summary-table-2col th, .summary-table-2col td { padding: 9px 12px; }
     .summary-table-2col th:last-child, .summary-table-2col td:last-child { text-align: left; white-space: nowrap; font-weight: 800; font-size: 13px; }
     .summary-table-pay thead tr { background: var(--pay-soft); color: var(--pay-txt); border-bottom: 1px solid var(--pay-border); }
-    .summary-table-sales thead tr { background: var(--sales-soft); color: #065F46; border-bottom: 1px solid var(--sales-border); }
+    .summary-table-sales thead tr { background: var(--sales-soft); color: #006D32; border-bottom: 1px solid var(--sales-border); }
     .summary-table-neutral thead tr { background: #f1f5f9; color: var(--primary); border-bottom: 1px solid var(--border); }
     .summary-table tbody tr { border-bottom: 1px solid #f1f5f9; }
     .summary-table tbody tr:last-child { border-bottom: none; }
@@ -611,7 +633,7 @@
     }
     .export-pill:active { transform: scale(0.97); }
     .export-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
-    .export-pill-excel { background: #ecfdf5; color: #15803d; border-color: #bbf7d0; }
+    .export-pill-excel { background: #ECFDF5; color: #006D32; border-color: #A7DFBF; }
     .export-pill-pdf { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 
     .search-inline-row {
@@ -635,7 +657,7 @@
 
     .toggle-bar {
       width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: #fff; color: var(--text); border: 1px solid var(--border); border-radius: 14px;
+      background: #fff; color: var(--text); border: 1px solid #DFC1CF; border-radius: 14px;
       padding: 12px 14px; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
     }
     .status-pill {
@@ -647,7 +669,7 @@
     .status-dot {
       width: 7px; height: 7px; border-radius: 999px; background: currentColor; flex-shrink: 0;
     }
-    .status-open { background: var(--emerald-soft); color: var(--emerald-txt); border: 1px solid #a7f3d0; }
+    .status-open { background: var(--emerald-soft); color: var(--emerald-txt); border: 1px solid #A7DFBF; }
     .status-closed { background: var(--pay-soft); color: var(--pay-head); border: 1px solid var(--pay-border); }
 
     .cash-meta {
@@ -655,7 +677,7 @@
       border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; font-variant-numeric: tabular-nums;
     }
     .net-box {
-      position: relative; overflow: hidden; background: linear-gradient(135deg, #0f5c4e 0%, #093d34 100%);
+      position: relative; overflow: hidden; background: linear-gradient(135deg, #006D32 0%, #004D23 100%);
       color: #fff; border-radius: 16px; padding: 16px 14px 14px; text-align: center; margin-bottom: 12px;
     }
     .net-label { font-size: 12px; opacity: 0.9; margin-bottom: 4px; font-weight: 600; }
@@ -685,7 +707,7 @@
     .mini-card { border-radius: 12px; padding: 10px 8px; text-align: center; border: 1px solid var(--border); background: #fff; }
     .mini-card .lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
     .mini-card .val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .mini-sales { background: var(--emerald-soft); color: var(--emerald-txt); border-color: #bbf7d0; }
+    .mini-sales { background: var(--emerald-soft); color: var(--emerald-txt); border-color: #A7DFBF; }
     .mini-pay { background: var(--pay-soft); color: var(--pay-txt); border-color: var(--pay-border); }
     .mini-adv { background: var(--amber-soft); color: var(--amber-txt); border-color: #fde68a; }
 
@@ -705,7 +727,7 @@
     .btn:hover:not(:disabled) { background: var(--primary-hover); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-muted { background: #64748b; }
-    .btn-excel { background: #15803d; }
+    .btn-excel { background: #006D32; }
     .btn-pdf { background: #b91c1c; }
     .btn-edit { background: #0284c7; padding: 6px 10px; font-size: 12px; width: auto; border-radius: 8px; }
     .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 12px; width: auto; border-radius: 8px; }
@@ -715,7 +737,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
     th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
     th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; }
-    .table-sales thead th { background: var(--sales-soft); color: #065F46; }
+    .table-sales thead th { background: var(--sales-soft); color: #006D32; }
     .table-pay thead th { background: var(--pay-soft); color: var(--pay-txt); }
     .total-row { font-weight: 800; background: #f8fafc; color: var(--text); }
     .pdf-totals-bar { display: none; }
@@ -930,7 +952,7 @@
         <div id="dayLockBanner" class="lock-banner hidden"></div>
 
         <button class="toggle-bar" onclick="toggleCashSection()">
-          <span style="display:inline-flex; align-items:center; gap:6px; color:#0f172a;">
+          <span style="display:inline-flex; align-items:center; gap:6px; color:#6D003B;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="الصندوق"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M12 9v6"></path><path d="M14.2 10.2c-.4-.4-1.1-.7-2.2-.7-1.2 0-2 .6-2 1.4 0 .9.8 1.2 2 1.4 1.2.2 2 .6 2 1.5 0 .9-.9 1.5-2.1 1.5-1.1 0-1.9-.3-2.3-.8"></path><path d="M6 12h.01M18 12h.01"></path></svg>
             <span style="color:var(--text);">الصندوق</span>
           </span>
@@ -987,8 +1009,8 @@
           </button>
         </div>
 
-        <div class="card">
-          <div class="card-title">⊕ ترحيل عملية جديدة</div>
+        <div class="card new-tx-card">
+          <div class="card-title"><span style="color:#6D003B;">⊕</span> ترحيل عملية جديدة</div>
           <div class="field">
             <label>اسم المادة</label>
             <input type="text" id="txItem" placeholder="مثال: دجاج، لحمة، سلفة أحمد...">
@@ -1756,7 +1778,7 @@
       if (badgeText) badgeText.textContent = 'مغلق';
       if (badge) badge.className = 'status-pill status-closed';
       document.getElementById('btnCashIcon').textContent = '✓';
-      document.getElementById('btnCashText').textContent = 'تحديث اعتماد واغلاق اليوم';
+      document.getElementById('btnCashText').textContent = 'تحديث واغلاق اليوم';
       meta.textContent = `مغلق للتاريخ ${data.dateKey} بقيمة ${fmt(data.cashBox)} ل.س — المستخدم: ${data.cashReporterName || '-'}`;
     } else {
       if (badgeText) badgeText.textContent = 'مفتوح';
@@ -1808,7 +1830,7 @@
     const dateVal = todayStr(), numVal = Number(rawVal);
     const computedNet = computeCashNet(numVal);
     pendingCashPayload = { date: dateVal, cashBox: numVal };
-    openCashConfirmModal(currentCashReported ? 'تحديث اعتماد واغلاق اليوم' : 'تأكيد اعتماد واغلاق اليوم', dateVal, computedNet, numVal);
+    openCashConfirmModal(currentCashReported ? 'تحديث واغلاق اليوم' : 'تأكيد اعتماد واغلاق اليوم', dateVal, computedNet, numVal);
   }
 
   function getSearchRangeLabel() {
@@ -2056,9 +2078,9 @@
           data: {
             labels: Array.from({ length: days }, (_, i) => i + 1),
             datasets: [
-              { label: 'المبيعات', data: res.dailySales, backgroundColor: '#0B4F4A', borderRadius: 4 },
-              { label: 'المدفوعات والسلف', data: res.dailyPayments, backgroundColor: '#1E3A5F', borderRadius: 4 },
-              { label: 'كاش الصندوق', data: cashBoxData, backgroundColor: '#0f4c4c', borderRadius: 4 }
+              { label: 'المبيعات', data: res.dailySales, backgroundColor: '#006D32', borderRadius: 4 },
+              { label: 'المدفوعات والسلف', data: res.dailyPayments, backgroundColor: '#6D003B', borderRadius: 4 },
+              { label: 'كاش الصندوق', data: cashBoxData, backgroundColor: '#004D23', borderRadius: 4 }
             ]
           },
           options: { responsive: true, scales: { y: { beginAtZero: true } } }
