@@ -1,21 +1,21 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <title>إدارة الصندوق اليومي</title>
+  <title>صندوقي</title>
 
   <!-- إعدادات PWA والأيقونات بمسارات GitHub في المجلد الرئيسي -->
   <meta name="theme-color" content="#0f4c4c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="يومية الصندوق">
-  <link rel="manifest" href="./manifest.json?v=1.3">
-  <link rel="icon" type="image/png" href="./icon.png?v=1.3">
-  <link rel="apple-touch-icon" href="./icon.png?v=1.3">
+  <meta name="apple-mobile-web-app-title" content="صندوقي">
+  <link rel="manifest" href="./manifest.json?v=1.4">
+  <link rel="icon" type="image/png" href="./icon.png?v=1.4">
+  <link rel="apple-touch-icon" href="./icon.png?v=1.4">
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-  <style data-stitch-css-vh="89f0142b162535bd===
+  <style data-stitch-css-vh="6834afa10740c255===
     :root {
       --bg: #f1f5f9; --card: #ffffff; --primary: #0f4c4c; --primary-hover: #0a3636;
       --sales-head: #0B4F4A; --sales-soft: #ECFDF5; --sales-border: #A7F3D0; --sales-txt: #047857;
@@ -27,18 +27,18 @@
       --text: #0f172a; --muted: #64748b; --danger: #dc2626; --radius: 16px;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, &#34;Segoe UI&#34;, Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px 12px 86px; min-height: 100vh; display: flex; flex-direction: column; }
+    html { overflow-x: hidden; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px 12px 86px; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
     .app { width: 100%; max-width: 520px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
 
-    button, .refresh-btn, .user-name-link, .logout-link, .tab-btn, .toggle-bar, .tbl-summary-btn,
+    button, .user-chip-btn, .tab-btn, .toggle-bar, .tbl-summary-btn,
     .btn, .btn-muted, .btn-excel, .btn-pdf, .btn-edit, .btn-danger, .return-row-btn {
       -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none;
       user-select: none;
       touch-action: manipulation;
     }
-    button:focus:not(:focus-visible), .refresh-btn:focus:not(:focus-visible),
-    .user-name-link:focus:not(:focus-visible), .logout-link:focus:not(:focus-visible),
+    button:focus:not(:focus-visible), .user-chip-btn:focus:not(:focus-visible),
     .tab-btn:focus:not(:focus-visible), .toggle-bar:focus:not(:focus-visible),
     .tbl-summary-btn:focus:not(:focus-visible), .btn:focus:not(:focus-visible) {
       outline: none;
@@ -52,6 +52,16 @@
       width: 100%; max-width: 390px; background: #fff; border-radius: 18px;
       padding: 20px; box-shadow: 0 20px 40px rgba(15,23,42,0.25); border: 1px solid var(--border);
     }
+    .modal-logout-wrap {
+      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+    }
+    .btn-logout-modal {
+      width: 100%; border: 1px solid #fecaca; background: #fef2f2; color: var(--danger);
+      border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+    .btn-logout-modal:hover { background: #fee2e2; }
     .confirm-summary {
       background: #f8fafc; border: 1px solid var(--border); border-radius: 14px;
       padding: 12px; margin-bottom: 14px; text-align: center; font-variant-numeric: tabular-nums;
@@ -76,35 +86,47 @@
       100% { transform: rotate(360deg); }
     }
 
-    .topbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 4px 2px; }
+    .topbar {
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;
+      background: linear-gradient(135deg, #0f4c4c 0%, #093d34 100%);
+      border-radius: 16px; padding: 11px 13px; color: #ffffff;
+      box-shadow: 0 6px 18px rgba(15, 76, 76, 0.22);
+    }
     .header-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: nowrap;
     }
-    .header-row::-webkit-scrollbar { display: none; }
-    .brand-block { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .brand-logo { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .brand-block { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-logo {
+      width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.22);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
     .brand-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
     .brand-title-line { display: flex; align-items: center; gap: 6px; }
-    .header-title { font-size: 15px; font-weight: 800; color: var(--primary); margin: 0; white-space: nowrap; }
-    .header-date { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; margin-top: 1px; }
+    .header-title { font-size: 16px; font-weight: 800; color: #ffffff; margin: 0; white-space: nowrap; }
+    .header-date { font-size: 11px; color: rgba(255, 255, 255, 0.78); font-weight: 600; white-space: nowrap; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; }
 
-    .header-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; flex-shrink: 0; }
-    .refresh-btn {
-      border: 1px solid var(--border); background: #fff; color: var(--primary);
-      padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    .header-actions {
+      display: inline-flex; align-items: stretch; flex-wrap: nowrap; flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px; padding: 3px; gap: 3px;
     }
-    .user-chip {
-      display: inline-flex; align-items: center; gap: 5px; background: #fff; border: 1px solid var(--border);
-      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--text); white-space: nowrap;
+    .user-chip-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 30px; padding: 0 10px;
+      background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 9px; font-size: 12px; font-weight: 800; color: #ffffff;
+      cursor: pointer; white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
     }
-    .user-name-link {
-      border: none; background: transparent; color: var(--primary); font-weight: 800; font-size: 11px;
-      cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 0; max-width: 78px;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .user-chip-btn:hover { background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.35); }
+    .user-chip-btn:active { transform: scale(0.98); }
+    .user-chip-btn svg { width: 14px; height: 14px; flex-shrink: 0; color: #ffffff; }
+    .user-chip-name {
+      max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .logout-link { border: none; background: transparent; color: var(--danger); font-weight: 700; font-size: 11px; cursor: pointer; padding: 0; }
 
     /* شريط التبويبات السفلي للموبايل */
     .tabs {
@@ -148,6 +170,7 @@
     }
     .tbl-summary-btn.pay-hdr { background: var(--pay-head); }
     .tbl-summary-btn.sales-hdr { background: var(--sales-head); }
+    .tbl-summary-btn.neutral-hdr { background: var(--primary); }
     .tbl-hdr-side { display: inline-flex; align-items: center; gap: 8px; }
     .tbl-hdr-title { font-size: 14px; font-weight: 800; }
     .tbl-count-badge {
@@ -157,30 +180,54 @@
     .tbl-header-total { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .tbl-chev { width: 18px; height: 18px; transition: transform 0.2s ease; flex-shrink: 0; }
 
-    .summary-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-    .summary-table th, .summary-table td { padding: 9px 10px; text-align: right; white-space: nowrap; }
-    .summary-table th:last-child, .summary-table td:last-child { text-align: left; }
+    .summary-table-card { margin-bottom: 12px; }
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .summary-table th, .summary-table td { padding: 9px 10px; text-align: right; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+    .summary-table th { font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .summary-table-2col th, .summary-table-2col td { padding: 9px 12px; }
+    .summary-table-2col th:last-child, .summary-table-2col td:last-child { text-align: left; white-space: nowrap; font-weight: 800; font-size: 13px; }
     .summary-table-pay thead tr { background: var(--pay-soft); color: var(--pay-txt); border-bottom: 1px solid var(--pay-border); }
-    .summary-table-pay thead th:nth-child(2) { border-inline: 1px solid var(--pay-border); }
     .summary-table-sales thead tr { background: var(--sales-soft); color: #065F46; border-bottom: 1px solid var(--sales-border); }
-    .summary-table-sales thead th:nth-child(2) { border-inline: 1px solid var(--sales-border); }
+    .summary-table-neutral thead tr { background: #f1f5f9; color: var(--primary); border-bottom: 1px solid var(--border); }
     .summary-table tbody tr { border-bottom: 1px solid #f1f5f9; }
     .summary-table tbody tr:last-child { border-bottom: none; }
-    .summary-table tbody td:nth-child(1) { font-weight: 600; color: var(--text); }
-    .summary-table tbody td:nth-child(2) { font-weight: 700; border-inline: 1px solid #f1f5f9; }
-    .summary-table tbody td:nth-child(3) { color: #475569; }
-    .summary-table tbody td:nth-child(4) { color: #64748b; }
+    .tbl-item-name { font-weight: 600; color: var(--text); font-size: 13px; line-height: 1.35; }
+    .tbl-item-meta { font-size: 11px; color: #64748b; font-weight: 500; margin-top: 2px; line-height: 1.25; }
     .amt-pay { color: var(--pay-txt); }
     .amt-adv { color: var(--amber-txt); }
     .amt-sales { color: var(--sales-txt); }
 
-    .net-diff-bar {
-      border-radius: 12px; background: #f8fafc; border: 1px solid var(--border);
-      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
-      font-size: 12px; font-variant-numeric: tabular-nums;
+    .search-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 12px;
     }
-    .net-diff-bar span { font-weight: 700; color: var(--muted); }
-    .net-diff-bar b { font-size: 13px; font-weight: 800; color: var(--sales-head); }
+    .search-card-head .card-title { margin: 0; }
+    .export-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .export-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 32px; padding: 0 10px; border-radius: 10px;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      border: 1px solid transparent; transition: transform 0.12s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+    .export-pill:active { transform: scale(0.97); }
+    .export-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .export-pill-excel { background: #ecfdf5; color: #15803d; border-color: #bbf7d0; }
+    .export-pill-pdf { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+    .search-inline-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: end;
+    }
+    .search-inline-row .field { margin-bottom: 0; min-width: 0; }
+    .search-inline-row input[type=&#34;date&#34;] { padding: 9px 4px; font-size: 11px; min-width: 0; width: 100%; }
+    .search-inline-row .btn { height: 38px; padding: 0 12px; white-space: nowrap; font-size: 13px; width: auto; }
+    .results-grid { display: flex; flex-direction: column; }
+
+    .tx-row-inline {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; align-items: end;
+    }
+    .tx-row-inline .field { margin-bottom: 0; }
+    .tx-row-inline .btn { height: 41px; padding: 0 12px; white-space: nowrap; }
 
     .lock-banner {
       background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
@@ -192,9 +239,17 @@
       background: #fff; color: var(--text); border: 1px solid var(--border); border-radius: 14px;
       padding: 12px 14px; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
     }
-    .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+    .status-pill {
+      height: 30px; padding: 0 10px; border-radius: 9px;
+      font-size: 12px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 999px; background: currentColor; flex-shrink: 0;
+    }
     .status-open { background: var(--emerald-soft); color: var(--emerald-txt); border: 1px solid #a7f3d0; }
-    .status-closed { background: var(--brown-soft); color: var(--brown-txt); border: 1px solid var(--brown-border); }
+    .status-closed { background: var(--pay-soft); color: var(--pay-head); border: 1px solid var(--pay-border); }
 
     .cash-meta {
       font-size: 12px; color: var(--muted); background: #f8fafc; border: 1px dashed #cbd5e1;
@@ -286,7 +341,7 @@
       .app { max-width: 1280px; }
       .topbar {
         flex-direction: row; align-items: center; justify-content: space-between;
-        background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 12px 18px;
+        border-radius: 16px; padding: 12px 18px;
       }
       .tabs {
         position: static; background: transparent; backdrop-filter: none;
@@ -294,16 +349,24 @@
       }
       .tab-btn {
         flex: 0 0 auto; min-width: auto; flex-direction: row; gap: 6px;
-        border: 1px solid var(--border); background: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.88);
         padding: 8px 13px; border-radius: 999px; font-size: 13px;
       }
+      .tab-btn:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+      .tab-btn.active {
+        background: #ffffff; color: var(--primary); border-color: #ffffff;
+      }
+      .tab-btn.active svg { color: var(--primary); stroke: var(--primary); }
       .tab-btn svg { width: 16px; height: 16px; }
       .toast { bottom: 16px; }
       .header-title { font-size: 19px; }
       .brand-logo { width: 40px; height: 40px; }
-      .refresh-btn, .user-chip, .user-name-link, .logout-link { font-size: 12px; }
-      .user-name-link { max-width: 180px; }
+      .user-chip-btn, .status-pill { font-size: 12px; height: 34px; }
+      .user-chip-name { max-width: 180px; }
       .desktop-split { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; align-items: start; }
+      .results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+      .search-inline-row input[type=&#34;date&#34;] { padding: 10px 10px; font-size: 13px; }
       .analytics-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
     }
 
@@ -336,18 +399,18 @@
       --text: #0f172a; --muted: #64748b; --danger: #dc2626; --radius: 16px;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px 12px 86px; min-height: 884px; display: flex; flex-direction: column; }
+    html { overflow-x: hidden; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px 12px 86px; min-height: 884px; display: flex; flex-direction: column; overflow-x: hidden; }
     .app { width: 100%; max-width: 520px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
 
-    button, .refresh-btn, .user-name-link, .logout-link, .tab-btn, .toggle-bar, .tbl-summary-btn,
+    button, .user-chip-btn, .tab-btn, .toggle-bar, .tbl-summary-btn,
     .btn, .btn-muted, .btn-excel, .btn-pdf, .btn-edit, .btn-danger, .return-row-btn {
       -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none;
       user-select: none;
       touch-action: manipulation;
     }
-    button:focus:not(:focus-visible), .refresh-btn:focus:not(:focus-visible),
-    .user-name-link:focus:not(:focus-visible), .logout-link:focus:not(:focus-visible),
+    button:focus:not(:focus-visible), .user-chip-btn:focus:not(:focus-visible),
     .tab-btn:focus:not(:focus-visible), .toggle-bar:focus:not(:focus-visible),
     .tbl-summary-btn:focus:not(:focus-visible), .btn:focus:not(:focus-visible) {
       outline: none;
@@ -361,6 +424,16 @@
       width: 100%; max-width: 390px; background: #fff; border-radius: 18px;
       padding: 20px; box-shadow: 0 20px 40px rgba(15,23,42,0.25); border: 1px solid var(--border);
     }
+    .modal-logout-wrap {
+      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+    }
+    .btn-logout-modal {
+      width: 100%; border: 1px solid #fecaca; background: #fef2f2; color: var(--danger);
+      border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+    .btn-logout-modal:hover { background: #fee2e2; }
     .confirm-summary {
       background: #f8fafc; border: 1px solid var(--border); border-radius: 14px;
       padding: 12px; margin-bottom: 14px; text-align: center; font-variant-numeric: tabular-nums;
@@ -385,35 +458,47 @@
       100% { transform: rotate(360deg); }
     }
 
-    .topbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 4px 2px; }
+    .topbar {
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;
+      background: linear-gradient(135deg, #0f4c4c 0%, #093d34 100%);
+      border-radius: 16px; padding: 11px 13px; color: #ffffff;
+      box-shadow: 0 6px 18px rgba(15, 76, 76, 0.22);
+    }
     .header-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: nowrap;
     }
-    .header-row::-webkit-scrollbar { display: none; }
-    .brand-block { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .brand-logo { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .brand-block { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-logo {
+      width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.22);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
     .brand-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
     .brand-title-line { display: flex; align-items: center; gap: 6px; }
-    .header-title { font-size: 15px; font-weight: 800; color: var(--primary); margin: 0; white-space: nowrap; }
-    .header-date { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; margin-top: 1px; }
+    .header-title { font-size: 16px; font-weight: 800; color: #ffffff; margin: 0; white-space: nowrap; }
+    .header-date { font-size: 11px; color: rgba(255, 255, 255, 0.78); font-weight: 600; white-space: nowrap; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; }
 
-    .header-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; flex-shrink: 0; }
-    .refresh-btn {
-      border: 1px solid var(--border); background: #fff; color: var(--primary);
-      padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    .header-actions {
+      display: inline-flex; align-items: stretch; flex-wrap: nowrap; flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px; padding: 3px; gap: 3px;
     }
-    .user-chip {
-      display: inline-flex; align-items: center; gap: 5px; background: #fff; border: 1px solid var(--border);
-      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--text); white-space: nowrap;
+    .user-chip-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 30px; padding: 0 10px;
+      background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 9px; font-size: 12px; font-weight: 800; color: #ffffff;
+      cursor: pointer; white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
     }
-    .user-name-link {
-      border: none; background: transparent; color: var(--primary); font-weight: 800; font-size: 11px;
-      cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 0; max-width: 78px;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .user-chip-btn:hover { background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.35); }
+    .user-chip-btn:active { transform: scale(0.98); }
+    .user-chip-btn svg { width: 14px; height: 14px; flex-shrink: 0; color: #ffffff; }
+    .user-chip-name {
+      max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .logout-link { border: none; background: transparent; color: var(--danger); font-weight: 700; font-size: 11px; cursor: pointer; padding: 0; }
 
     /* شريط التبويبات السفلي للموبايل */
     .tabs {
@@ -457,6 +542,7 @@
     }
     .tbl-summary-btn.pay-hdr { background: var(--pay-head); }
     .tbl-summary-btn.sales-hdr { background: var(--sales-head); }
+    .tbl-summary-btn.neutral-hdr { background: var(--primary); }
     .tbl-hdr-side { display: inline-flex; align-items: center; gap: 8px; }
     .tbl-hdr-title { font-size: 14px; font-weight: 800; }
     .tbl-count-badge {
@@ -466,30 +552,54 @@
     .tbl-header-total { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .tbl-chev { width: 18px; height: 18px; transition: transform 0.2s ease; flex-shrink: 0; }
 
-    .summary-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-    .summary-table th, .summary-table td { padding: 9px 10px; text-align: right; white-space: nowrap; }
-    .summary-table th:last-child, .summary-table td:last-child { text-align: left; }
+    .summary-table-card { margin-bottom: 12px; }
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .summary-table th, .summary-table td { padding: 9px 10px; text-align: right; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+    .summary-table th { font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .summary-table-2col th, .summary-table-2col td { padding: 9px 12px; }
+    .summary-table-2col th:last-child, .summary-table-2col td:last-child { text-align: left; white-space: nowrap; font-weight: 800; font-size: 13px; }
     .summary-table-pay thead tr { background: var(--pay-soft); color: var(--pay-txt); border-bottom: 1px solid var(--pay-border); }
-    .summary-table-pay thead th:nth-child(2) { border-inline: 1px solid var(--pay-border); }
     .summary-table-sales thead tr { background: var(--sales-soft); color: #065F46; border-bottom: 1px solid var(--sales-border); }
-    .summary-table-sales thead th:nth-child(2) { border-inline: 1px solid var(--sales-border); }
+    .summary-table-neutral thead tr { background: #f1f5f9; color: var(--primary); border-bottom: 1px solid var(--border); }
     .summary-table tbody tr { border-bottom: 1px solid #f1f5f9; }
     .summary-table tbody tr:last-child { border-bottom: none; }
-    .summary-table tbody td:nth-child(1) { font-weight: 600; color: var(--text); }
-    .summary-table tbody td:nth-child(2) { font-weight: 700; border-inline: 1px solid #f1f5f9; }
-    .summary-table tbody td:nth-child(3) { color: #475569; }
-    .summary-table tbody td:nth-child(4) { color: #64748b; }
+    .tbl-item-name { font-weight: 600; color: var(--text); font-size: 13px; line-height: 1.35; }
+    .tbl-item-meta { font-size: 11px; color: #64748b; font-weight: 500; margin-top: 2px; line-height: 1.25; }
     .amt-pay { color: var(--pay-txt); }
     .amt-adv { color: var(--amber-txt); }
     .amt-sales { color: var(--sales-txt); }
 
-    .net-diff-bar {
-      border-radius: 12px; background: #f8fafc; border: 1px solid var(--border);
-      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
-      font-size: 12px; font-variant-numeric: tabular-nums;
+    .search-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 12px;
     }
-    .net-diff-bar span { font-weight: 700; color: var(--muted); }
-    .net-diff-bar b { font-size: 13px; font-weight: 800; color: var(--sales-head); }
+    .search-card-head .card-title { margin: 0; }
+    .export-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .export-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 32px; padding: 0 10px; border-radius: 10px;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      border: 1px solid transparent; transition: transform 0.12s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+    .export-pill:active { transform: scale(0.97); }
+    .export-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .export-pill-excel { background: #ecfdf5; color: #15803d; border-color: #bbf7d0; }
+    .export-pill-pdf { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+    .search-inline-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: end;
+    }
+    .search-inline-row .field { margin-bottom: 0; min-width: 0; }
+    .search-inline-row input[type="date"] { padding: 9px 4px; font-size: 11px; min-width: 0; width: 100%; }
+    .search-inline-row .btn { height: 38px; padding: 0 12px; white-space: nowrap; font-size: 13px; width: auto; }
+    .results-grid { display: flex; flex-direction: column; }
+
+    .tx-row-inline {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; align-items: end;
+    }
+    .tx-row-inline .field { margin-bottom: 0; }
+    .tx-row-inline .btn { height: 41px; padding: 0 12px; white-space: nowrap; }
 
     .lock-banner {
       background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
@@ -501,9 +611,17 @@
       background: #fff; color: var(--text); border: 1px solid var(--border); border-radius: 14px;
       padding: 12px 14px; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
     }
-    .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+    .status-pill {
+      height: 30px; padding: 0 10px; border-radius: 9px;
+      font-size: 12px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 999px; background: currentColor; flex-shrink: 0;
+    }
     .status-open { background: var(--emerald-soft); color: var(--emerald-txt); border: 1px solid #a7f3d0; }
-    .status-closed { background: var(--brown-soft); color: var(--brown-txt); border: 1px solid var(--brown-border); }
+    .status-closed { background: var(--pay-soft); color: var(--pay-head); border: 1px solid var(--pay-border); }
 
     .cash-meta {
       font-size: 12px; color: var(--muted); background: #f8fafc; border: 1px dashed #cbd5e1;
@@ -595,7 +713,7 @@
       .app { max-width: 1280px; }
       .topbar {
         flex-direction: row; align-items: center; justify-content: space-between;
-        background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 12px 18px;
+        border-radius: 16px; padding: 12px 18px;
       }
       .tabs {
         position: static; background: transparent; backdrop-filter: none;
@@ -603,16 +721,24 @@
       }
       .tab-btn {
         flex: 0 0 auto; min-width: auto; flex-direction: row; gap: 6px;
-        border: 1px solid var(--border); background: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.88);
         padding: 8px 13px; border-radius: 999px; font-size: 13px;
       }
+      .tab-btn:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+      .tab-btn.active {
+        background: #ffffff; color: var(--primary); border-color: #ffffff;
+      }
+      .tab-btn.active svg { color: var(--primary); stroke: var(--primary); }
       .tab-btn svg { width: 16px; height: 16px; }
       .toast { bottom: 16px; }
       .header-title { font-size: 19px; }
       .brand-logo { width: 40px; height: 40px; }
-      .refresh-btn, .user-chip, .user-name-link, .logout-link { font-size: 12px; }
-      .user-name-link { max-width: 180px; }
+      .user-chip-btn, .status-pill { font-size: 12px; height: 34px; }
+      .user-chip-name { max-width: 180px; }
       .desktop-split { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; align-items: start; }
+      .results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+      .search-inline-row input[type="date"] { padding: 10px 10px; font-size: 13px; }
       .analytics-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
     }
 
@@ -641,7 +767,7 @@
   <div class="modal-card">
     <div style="display:flex; justify-content:center; margin-bottom:8px;">
       <div class="brand-logo" style="width:52px; height:52px; border-radius:14px;">
-        <img src="./icon.png?v=1.3" alt="شعار إدارة الصندوق اليومي">
+        <img src="./icon.png?v=1.4" alt="شعار صندوقي">
       </div>
     </div>
     <h2 style="margin:0 0 4px; color:var(--primary); font-size:19px; text-align:center;">تسجيل الدخول</h2>
@@ -698,6 +824,13 @@
       <button id="btnUnifiedConfirm" class="btn" onclick="submitUnifiedModal()">تأكيد</button>
       <button id="btnUnifiedCancel" class="btn btn-muted" onclick="closeUnifiedModal()">إلغاء</button>
     </div>
+
+    <div id="modalLogoutWrap" class="modal-logout-wrap hidden">
+      <button type="button" class="btn-logout-modal" onclick="doLogout()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        <span>تسجيل الخروج</span>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -706,22 +839,24 @@
     <div class="header-row">
       <div class="brand-block">
         <div class="brand-logo">
-          <img src="./icon.png?v=1.3" alt="شعار إدارة الصندوق اليومي">
+          <img src="./icon.png?v=1.3" alt="شعار صندوقي">
         </div>
         <div class="brand-text">
           <div class="brand-title-line">
-            <h1 class="header-title">إدارة الصندوق اليومي</h1>
+            <h1 class="header-title">صندوقي</h1>
           </div>
           <div id="headerDateText" class="header-date">-</div>
         </div>
       </div>
       <div class="header-actions">
-        <button class="refresh-btn" title="تحديث" onclick="refreshCurrentPage()">↻ تحديث</button>
-        <div class="user-chip">
-          <button class="user-name-link" id="currentUserName" title="تغيير كلمة السر" onclick="openPassModal()">-</button>
-          <span>|</span>
-          <button class="logout-link" onclick="doLogout()">خروج</button>
-        </div>
+        <span id="cashStatusBadge" class="status-pill status-open">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="cashStatusText">مفتوح</span>
+        </span>
+        <button type="button" class="user-chip-btn" title="حساب المستخدم" onclick="openPassModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span id="currentUserName" class="user-chip-name">-</span>
+        </button>
       </div>
     </div>
 
@@ -763,12 +898,9 @@
         <div id="dayLockBanner" class="lock-banner hidden"></div>
 
         <button class="toggle-bar" onclick="toggleCashSection()">
-          <span style="display:flex; align-items:center; gap:8px;">
-            <span style="display:inline-flex; align-items:center; gap:6px; color:var(--primary);">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="الصندوق"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
-              <span style="color:var(--text);">الصندوق</span>
-            </span>
-            <span id="cashStatusBadge" class="status-pill status-open">اليوم مفتوح</span>
+          <span style="display:inline-flex; align-items:center; gap:6px; color:#0f172a;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="الصندوق"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M12 9v6"></path><path d="M14.2 10.2c-.4-.4-1.1-.7-2.2-.7-1.2 0-2 .6-2 1.4 0 .9.8 1.2 2 1.4 1.2.2 2 .6 2 1.5 0 .9-.9 1.5-2.1 1.5-1.1 0-1.9-.3-2.3-.8"></path><path d="M6 12h.01M18 12h.01"></path></svg>
+            <span style="color:var(--text);">الصندوق</span>
           </span>
           <span id="cashToggleIcon">▼</span>
         </button>
@@ -820,23 +952,25 @@
         <div class="card">
           <div class="card-title">⊕ ترحيل عملية جديدة</div>
           <div class="field">
-            <label>النوع</label>
-            <select id="txType">
-              <option value disabled selected>اختر نوع العملية</option>
-              <option value="بيع">بيع</option>
-              <option value="مدفوعات">مدفوعات</option>
-              <option value="سلفة">سلفة</option>
-            </select>
+            <label>اسم المادة</label>
+            <input type="text" id="txItem" placeholder="مثال: دجاج، لحمة، سلفة أحمد...">
           </div>
           <div class="field">
             <label>المبلغ (ل.س)</label>
             <input type="number" step="any" inputmode="numeric" id="txAmount" placeholder="0">
           </div>
-          <div class="field">
-            <label>اسم المادة</label>
-            <input type="text" id="txItem" placeholder="مثال: دجاج، لحمة، سلفة أحمد...">
+          <div class="tx-row-inline">
+            <div class="field">
+              <label>النوع</label>
+              <select id="txType">
+                <option value disabled selected>اختر النوع</option>
+                <option value="بيع">بيع</option>
+                <option value="مدفوعات">مدفوعات</option>
+                <option value="سلفة">سلفة</option>
+              </select>
+            </div>
+            <button id="btnSend" class="btn" onclick="submitTransaction()">← إرسال</button>
           </div>
-          <button id="btnSend" class="btn" onclick="submitTransaction()">← إرسال العملية</button>
         </div>
       </div>
 
@@ -855,8 +989,8 @@
             </span>
           </button>
           <div id="payTblWrap" class="table-wrap">
-            <table class="summary-table summary-table-pay">
-              <thead><tr><th>المادة</th><th>المبلغ</th><th>المستخدم</th><th>الوقت</th></tr></thead>
+            <table class="summary-table summary-table-2col summary-table-pay">
+              <thead><tr><th>المادة</th><th>المبلغ</th></tr></thead>
               <tbody id="todayPayBody"></tbody>
             </table>
           </div>
@@ -876,72 +1010,99 @@
             </span>
           </button>
           <div id="salesTblWrap" class="table-wrap">
-            <table class="summary-table summary-table-sales">
-              <thead><tr><th>المادة</th><th>المبلغ</th><th>المستخدم</th><th>الوقت</th></tr></thead>
+            <table class="summary-table summary-table-2col summary-table-sales">
+              <thead><tr><th>المادة</th><th>المبلغ</th></tr></thead>
               <tbody id="todaySalesBody"></tbody>
             </table>
           </div>
         </section>
-
-        <!-- شريط صافي الفرق بين المبيعات والمدفوعات -->
-        <div class="net-diff-bar">
-          <span>صافي حركة اليوم (مبيعات − مدفوعات)</span>
-          <b id="todayNetDiff">0 ل.س</b>
-        </div>
       </div>
     </div>
   </div>
 
   <div id="page-search" class="page">
     <div class="card no-print">
-      <div class="card-title">البحث بين تاريخين</div>
-      <div class="grid-2">
+      <div class="search-card-head">
+        <div class="card-title">بحث متقدم</div>
+        <div class="export-actions">
+          <button type="button" class="export-pill export-pill-excel" onclick="exportSearchToXLSX()" title="تصدير Excel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M8 13l4 4"></path><path d="M12 13l-4 4"></path></svg>
+            <span>Excel</span>
+          </button>
+          <button type="button" class="export-pill export-pill-pdf" onclick="exportSearchToPDF()" title="تصدير PDF">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M9 15h6"></path><path d="M9 18h4"></path></svg>
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+      <div class="search-inline-row">
         <div class="field"><label>من تاريخ</label><input type="date" id="searchFrom"></div>
         <div class="field"><label>إلى تاريخ</label><input type="date" id="searchTo"></div>
-      </div>
-      <button id="btnSearch" class="btn" onclick="runDateSearch()">بحث</button>
-      <div class="grid-2" style="margin-top:8px;">
-        <button class="btn btn-excel" onclick="exportSearchToXLSX()">تصدير Excel (.xlsx)</button>
-        <button class="btn btn-pdf" onclick="exportSearchToPDF()">تصدير PDF</button>
+        <button id="btnSearch" class="btn" onclick="runDateSearch()">بحث</button>
       </div>
     </div>
 
     <div id="searchPrintArea">
       <div id="printHeader" class="print-header"></div>
-      <div class="card">
-        <div class="card-title">معلومات الصندوق لفترة البحث</div>
-        <div class="table-wrap">
-          <table>
+      <section class="summary-table-card">
+        <button type="button" class="tbl-summary-btn neutral-hdr" onclick="toggleTbl(&#39;searchCashTblWrap&#39;, &#39;searchCashChev&#39;)">
+          <span class="tbl-hdr-side">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+            <span class="tbl-hdr-title">معلومات الصندوق لفترة البحث</span>
+            <span id="searchCashCount" class="tbl-count-badge">0</span>
+          </span>
+          <span class="tbl-hdr-side">
+            <svg id="searchCashChev" class="tbl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+          </span>
+        </button>
+        <div id="searchCashTblWrap" class="table-wrap">
+          <table class="summary-table summary-table-neutral">
             <thead><tr><th>التاريخ</th><th>مدور الصندوق</th><th>المدفوعات</th><th>المبيعات</th><th>الصندوق</th><th>ناتج الصندوق</th><th>المستخدم</th></tr></thead>
             <tbody id="searchCashBody"><tr><td colspan="7" style="text-align:center;color:#94a3b8;">اختر الفترة واضغط زر «بحث» لعرض النتائج</td></tr></tbody>
           </table>
         </div>
-      </div>
-      <div class="grid-2 side-by-side-print">
-        <div class="card card-sales">
-          <div class="card-title card-title-sales">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="المبيعات"><path d="M6 7h12l1 14H5L6 7z"></path><path d="M9 7V5a3 3 0 0 1 6 0v2"></path><path d="M9 13h6"></path></svg>
-            <span>المبيعات</span>
-          </div>
-          <div class="table-wrap">
-            <table class="table-sales">
+      </section>
+
+      <div class="results-grid side-by-side-print">
+        <section class="summary-table-card">
+          <button type="button" class="tbl-summary-btn sales-hdr" onclick="toggleTbl(&#39;searchSalesTblWrap&#39;, &#39;searchSalesChev&#39;)">
+            <span class="tbl-hdr-side">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="المبيعات"><path d="M6 7h12l1 14H5L6 7z"></path><path d="M9 7V5a3 3 0 0 1 6 0v2"></path><path d="M9 13h6"></path></svg>
+              <span class="tbl-hdr-title">المبيعات</span>
+              <span id="searchSalesCount" class="tbl-count-badge">0</span>
+            </span>
+            <span class="tbl-hdr-side">
+              <span id="searchSalesHeaderTotal" class="tbl-header-total">0 ل.س</span>
+              <svg id="searchSalesChev" class="tbl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+            </span>
+          </button>
+          <div id="searchSalesTblWrap" class="table-wrap">
+            <table class="summary-table summary-table-sales">
               <thead><tr><th>التاريخ</th><th>اسم المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead>
               <tbody id="searchSalesBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">اضغط زر «بحث» لعرض النتائج</td></tr></tbody>
             </table>
           </div>
-        </div>
-        <div class="card card-pay">
-          <div class="card-title card-title-pay">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="المدفوعات"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5.5A2.5 2.5 0 0 1 3 16.5v-9z"></path><path d="M3 9.5h18"></path><path d="M16 13.5h5v3h-5a1.5 1.5 0 0 1 0-3z"></path></svg>
-            <span>المدفوعات</span>
-          </div>
-          <div class="table-wrap">
-            <table class="table-pay">
+        </section>
+
+        <section class="summary-table-card">
+          <button type="button" class="tbl-summary-btn pay-hdr" onclick="toggleTbl(&#39;searchPayTblWrap&#39;, &#39;searchPayChev&#39;)">
+            <span class="tbl-hdr-side">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="المدفوعات"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5.5A2.5 2.5 0 0 1 3 16.5v-9z"></path><path d="M3 9.5h18"></path><path d="M16 13.5h5v3h-5a1.5 1.5 0 0 1 0-3z"></path></svg>
+              <span class="tbl-hdr-title">المدفوعات</span>
+              <span id="searchPayCount" class="tbl-count-badge">0</span>
+            </span>
+            <span class="tbl-hdr-side">
+              <span id="searchPayHeaderTotal" class="tbl-header-total">0 ل.س</span>
+              <svg id="searchPayChev" class="tbl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+            </span>
+          </button>
+          <div id="searchPayTblWrap" class="table-wrap">
+            <table class="summary-table summary-table-pay">
               <thead><tr><th>التاريخ</th><th>اسم المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead>
               <tbody id="searchPayBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">اضغط زر «بحث» لعرض النتائج</td></tr></tbody>
             </table>
           </div>
-        </div>
+        </section>
       </div>
       <div id="pdfTotalsBar" class="pdf-totals-bar">
         <span>مبيعات: <b id="pdfSalesTotal">0</b></span>
@@ -964,62 +1125,128 @@
       </div>
       <button id="btnItemSearch" class="btn" onclick="runItemSearch()">بحث</button>
     </div>
-    <div class="grid-2">
-      <div class="card card-sales">
-        <div class="card-title card-title-sales">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="المبيعات"><path d="M6 7h12l1 14H5L6 7z"></path><path d="M9 7V5a3 3 0 0 1 6 0v2"></path><path d="M9 13h6"></path></svg>
-          <span>المبيعات</span>
+    <div class="results-grid">
+      <section class="summary-table-card">
+        <button type="button" class="tbl-summary-btn sales-hdr" onclick="toggleTbl(&#39;itemSalesTblWrap&#39;, &#39;itemSalesChev&#39;)">
+          <span class="tbl-hdr-side">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="المبيعات"><path d="M6 7h12l1 14H5L6 7z"></path><path d="M9 7V5a3 3 0 0 1 6 0v2"></path><path d="M9 13h6"></path></svg>
+            <span class="tbl-hdr-title">المبيعات</span>
+            <span id="itemSalesCount" class="tbl-count-badge">0</span>
+          </span>
+          <span class="tbl-hdr-side">
+            <span id="itemSalesHeaderTotal" class="tbl-header-total">0 ل.س</span>
+            <svg id="itemSalesChev" class="tbl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+          </span>
+        </button>
+        <div id="itemSalesTblWrap" class="table-wrap">
+          <table class="summary-table summary-table-sales">
+            <thead><tr><th>التاريخ</th><th>اسم المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead>
+            <tbody id="itemSalesBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">اضغط زر «بحث» لعرض النتائج</td></tr></tbody>
+          </table>
         </div>
-        <div class="table-wrap"><table class="table-sales"><thead><tr><th>التاريخ</th><th>اسم المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead><tbody id="itemSalesBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">اضغط زر «بحث» لعرض النتائج</td></tr></tbody></table></div>
-      </div>
-      <div class="card card-pay">
-        <div class="card-title card-title-pay">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="المدفوعات"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5.5A2.5 2.5 0 0 1 3 16.5v-9z"></path><path d="M3 9.5h18"></path><path d="M16 13.5h5v3h-5a1.5 1.5 0 0 1 0-3z"></path></svg>
-          <span>المدفوعات</span>
+      </section>
+      <section class="summary-table-card">
+        <button type="button" class="tbl-summary-btn pay-hdr" onclick="toggleTbl(&#39;itemPayTblWrap&#39;, &#39;itemPayChev&#39;)">
+          <span class="tbl-hdr-side">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="المدفوعات"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5.5A2.5 2.5 0 0 1 3 16.5v-9z"></path><path d="M3 9.5h18"></path><path d="M16 13.5h5v3h-5a1.5 1.5 0 0 1 0-3z"></path></svg>
+            <span class="tbl-hdr-title">المدفوعات</span>
+            <span id="itemPayCount" class="tbl-count-badge">0</span>
+          </span>
+          <span class="tbl-hdr-side">
+            <span id="itemPayHeaderTotal" class="tbl-header-total">0 ل.س</span>
+            <svg id="itemPayChev" class="tbl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+          </span>
+        </button>
+        <div id="itemPayTblWrap" class="table-wrap">
+          <table class="summary-table summary-table-pay">
+            <thead><tr><th>التاريخ</th><th>اسم المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead>
+            <tbody id="itemPayBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">اضغط زر «بحث» لعرض النتائج</td></tr></tbody>
+          </table>
         </div>
-        <div class="table-wrap"><table class="table-pay"><thead><tr><th>التاريخ</th><th>اسم المادة</th><th>المبلغ</th><th>المستخدم</th></tr></thead><tbody id="itemPayBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">اضغط زر «بحث» لعرض النتائج</td></tr></tbody></table></div>
-      </div>
+      </section>
     </div>
   </div>
 
   <div id="page-analytics" class="page">
     <div class="card">
-      <div class="field" style="max-width:260px;"><label>اختر الشهر</label><input type="month" id="analyticsMonth" onchange="loadAnalytics()"></div>
-      <div class="grid-2 analytics-kpis" style="margin-bottom:14px;">
-        <div class="mini-card mini-sales"><div class="lbl">إجمالي المبيعات</div><div class="val" id="anSales">0</div></div>
-        <div class="mini-card mini-pay"><div class="lbl">إجمالي المدفوعات</div><div class="val" id="anPay">0</div></div>
-        <div class="mini-card mini-adv"><div class="lbl">إجمالي السلف</div><div class="val" id="anAdv">0</div></div>
-        <div class="mini-card"><div class="lbl">صافي الصندوق</div><div class="val" id="anCashBox">0</div></div>
+      <div class="field" style="max-width:260px;"><label>اختر تاريخ</label><input type="month" id="analyticsMonth" onchange="loadAnalytics()"></div>
+      <div id="analyticsEmptyHint" style="text-align:center; color:#94a3b8; font-size:13px; font-weight:700; padding:26px 12px;">
+        اختر تاريخاً من الأعلى لعرض التحليل الشهري
       </div>
-      <canvas id="monthlyChart" height="120"></canvas>
+      <div id="analyticsResults" class="hidden">
+        <div class="grid-2 analytics-kpis" style="margin-bottom:14px;">
+          <div class="mini-card mini-sales"><div class="lbl">إجمالي المبيعات</div><div class="val" id="anSales">0</div></div>
+          <div class="mini-card mini-pay"><div class="lbl">إجمالي المدفوعات</div><div class="val" id="anPay">0</div></div>
+          <div class="mini-card mini-adv"><div class="lbl">إجمالي السلف</div><div class="val" id="anAdv">0</div></div>
+          <div class="mini-card"><div class="lbl">صافي الصندوق</div><div class="val" id="anCashBox">0</div></div>
+        </div>
+        <canvas id="monthlyChart" height="120"></canvas>
+      </div>
     </div>
   </div>
 
   <div id="page-returns" class="page">
+    <div id="returnsLockBanner" class="lock-banner hidden"></div>
     <div class="card">
       <div class="card-title">إرجاع عملية (اليوم الحالي)</div>
-      <div id="returnsLockBanner" class="lock-banner hidden"></div>
-      <div class="table-wrap">
-        <table><thead><tr><th>المادة</th><th>المبلغ</th><th>المستخدم</th><th>إجراء</th></tr></thead><tbody id="returnsBody"></tbody></table>
+      <div class="tx-row-inline">
+        <div class="field">
+          <label>نوع العملية</label>
+          <select id="returnsTypeFilter">
+            <option value disabled selected>اختر نوع العملية</option>
+            <option value="مبيع">مبيع</option>
+            <option value="مدفوعات">مدفوعات</option>
+            <option value="سلفة">سلفة</option>
+          </select>
+        </div>
+        <button id="btnReturnsSearch" class="btn" onclick="loadReturnables(true)">بحث</button>
       </div>
     </div>
+    <section class="summary-table-card">
+      <button type="button" class="tbl-summary-btn neutral-hdr" onclick="toggleTbl(&#39;returnsTblWrap&#39;, &#39;returnsChev&#39;)">
+        <span class="tbl-hdr-side">
+          <span class="tbl-hdr-title">عمليات اليوم القابلة للإرجاع</span>
+          <span id="returnsCount" class="tbl-count-badge">0</span>
+        </span>
+        <span class="tbl-hdr-side">
+          <svg id="returnsChev" class="tbl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+        </span>
+      </button>
+      <div id="returnsTblWrap" class="table-wrap">
+        <table class="summary-table summary-table-neutral">
+          <thead><tr><th>المادة</th><th>المبلغ</th><th>المستخدم</th><th>إجراء</th></tr></thead>
+          <tbody id="returnsBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">اختر نوع العملية واضغط بحث</td></tr></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <div id="page-returnsArchive" class="page">
     <div class="card">
       <div class="card-title">أرشيف المرتجع</div>
-      <div class="grid-2">
+      <div class="search-inline-row">
         <div class="field"><label>من تاريخ</label><input type="date" id="archFrom"></div>
         <div class="field"><label>إلى تاريخ</label><input type="date" id="archTo"></div>
-      </div>
-      <button id="btnShowArchive" class="btn" style="margin-bottom:10px;" onclick="loadReturnsArchive()">عرض الأرشيف</button>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>التاريخ</th><th>المادة</th><th>المبلغ</th><th>النوع</th><th>المُرحِّل</th><th>سبب الإرجاع</th><th>المُرجِع</th><th>الوقت</th></tr></thead>
-          <tbody id="returnsArchiveBody"><tr><td colspan="8" style="text-align:center;color:#94a3b8;">اضغط زر «عرض الأرشيف» لعرض السجل</td></tr></tbody>
-        </table>
+        <button id="btnShowArchive" class="btn" onclick="loadReturnsArchive()">عرض</button>
       </div>
     </div>
+    <section class="summary-table-card">
+      <button type="button" class="tbl-summary-btn neutral-hdr" onclick="toggleTbl(&#39;archTblWrap&#39;, &#39;archChev&#39;)">
+        <span class="tbl-hdr-side">
+          <span class="tbl-hdr-title">سجل المرتجعات</span>
+          <span id="archCount" class="tbl-count-badge">0</span>
+        </span>
+        <span class="tbl-hdr-side">
+          <svg id="archChev" class="tbl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+        </span>
+      </button>
+      <div id="archTblWrap" class="table-wrap">
+        <table class="summary-table summary-table-neutral">
+          <thead><tr><th>التاريخ</th><th>المادة</th><th>المبلغ</th><th>النوع</th><th>المُرحِّل</th><th>سبب الإرجاع</th><th>المُرجِع</th><th>الوقت</th></tr></thead>
+          <tbody id="returnsArchiveBody"><tr><td colspan="8" style="text-align:center;color:#94a3b8;">اضغط زر «عرض» لعرض السجل</td></tr></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <div id="page-users" class="page">
@@ -1040,21 +1267,34 @@
         <button class="btn btn-muted" onclick="resetUserForm()">إلغاء / جديد</button>
       </div>
     </div>
-    <div class="card">
-      <div class="card-title">قائمة المستخدمين</div>
-      <div class="table-wrap"><table><thead><tr><th>المعرف</th><th>الاسم الظاهر (عربي)</th><th>الصلاحية</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="usersBody"></tbody></table></div>
-    </div>
+    <section class="summary-table-card">
+      <button type="button" class="tbl-summary-btn neutral-hdr" onclick="toggleTbl(&#39;usersTblWrap&#39;, &#39;usersChev&#39;)">
+        <span class="tbl-hdr-side">
+          <span class="tbl-hdr-title">قائمة المستخدمين</span>
+          <span id="usersCount" class="tbl-count-badge">0</span>
+        </span>
+        <span class="tbl-hdr-side">
+          <svg id="usersChev" class="tbl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+        </span>
+      </button>
+      <div id="usersTblWrap" class="table-wrap">
+        <table class="summary-table summary-table-neutral">
+          <thead><tr><th>المعرف</th><th>الاسم الظاهر (عربي)</th><th>الصلاحية</th><th>الحالة</th><th>إجراء</th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <footer class="app-footer no-print">
-    إدارة الصندوق اليومي — <span class="app-version-text">V 1.3</span>
+    صندوقي — <span class="app-version-text">V 1.4</span>
   </footer>
 </div>
 
 <div id="toast" class="toast"></div>
 
 <script>
-  const APP_VERSION = 'V 1.3';
+  const APP_VERSION = 'V 1.4';
   const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwLxZ-grkgRwyv44klpa0PCImjMGjkdvsARebzD7WcXdDeIkZNtCR2NwOnbRAMoLSA5/exec';
   const TZ = 'Asia/Damascus';
   const BUSINESS_DAY_CUTOFF_HOUR = 3;
@@ -1087,7 +1327,7 @@
     const shifted = new Date(Date.now() - BUSINESS_DAY_CUTOFF_HOUR * 3600 * 1000);
     try {
       return new Intl.DateTimeFormat('ar-SY', {
-        timeZone: TZ, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric'
       }).format(shifted);
     } catch (e) {
       return todayStr();
@@ -1184,7 +1424,7 @@
     setModalLoading(false);
     modalMode = null; pendingCashPayload = null; pendingTxPayload = null; pendingReturnPayload = null; pendingDeleteUsername = '';
     document.getElementById('unifiedModal').classList.add('hidden');
-    ['modalPassFields','modalCashSummary','modalTxSummary','modalReturnFields'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    ['modalPassFields','modalCashSummary','modalTxSummary','modalReturnFields','modalLogoutWrap'].forEach(id => document.getElementById(id).classList.add('hidden'));
   }
 
   function showModalShell(mode, title, sub, btnClass, btnText) {
@@ -1192,6 +1432,8 @@
     modalMode = mode;
     document.getElementById('unifiedModalTitle').textContent = title;
     document.getElementById('unifiedModalSub').textContent = sub || '';
+    const logoutWrap = document.getElementById('modalLogoutWrap');
+    if (logoutWrap) logoutWrap.classList.toggle('hidden', mode !== 'pass');
     const btn = document.getElementById('btnUnifiedConfirm');
     btn.className = btnClass || 'btn'; btn.style.width = '100%'; btn.textContent = btnText || 'تأكيد'; btn.disabled = false;
     document.getElementById('unifiedModal').classList.remove('hidden');
@@ -1200,7 +1442,7 @@
   function openPassModal() {
     ['oldPassInput','newPassInput','confirmPassInput'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('modalPassFields').classList.remove('hidden');
-    showModalShell('pass', 'تغيير كلمة السر', 'تحديث كلمة سر حسابك الحالي فقط', 'btn', 'حفظ');
+    showModalShell('pass', 'حساب المستخدم', 'تغيير كلمة السر أو تسجيل الخروج', 'btn', 'حفظ كلمة السر');
   }
 
   function openCashConfirmModal(title, dateVal, netVal, boxVal) {
@@ -1389,7 +1631,7 @@
   function refreshCurrentPage() {
     if (activePageId === 'transfer') loadDashboard();
     else if (activePageId === 'analytics') loadAnalytics();
-    else if (activePageId === 'returns') loadReturnables();
+    else if (activePageId === 'returns') { if (document.getElementById('returnsTypeFilter').value) loadReturnables(false); }
     else if (activePageId === 'returnsArchive') { if (hasLoadedArchive) loadReturnsArchive(); }
     else if (activePageId === 'users') loadUsers();
     else if (activePageId === 'search') { if (hasRunDateSearch) runDateSearch(); }
@@ -1467,14 +1709,18 @@
     ['txItem','txAmount','txType','btnSend'].forEach(id => document.getElementById(id).disabled = !policy.canAddTx);
     updateLiveCashNet(); renderSparkline(currentDashTotals.cashBoxSeries);
 
-    const badge = document.getElementById('cashStatusBadge'), meta = document.getElementById('cashMetaLine');
+    const badge = document.getElementById('cashStatusBadge');
+    const badgeText = document.getElementById('cashStatusText');
+    const meta = document.getElementById('cashMetaLine');
     if (currentCashReported) {
-      badge.textContent = 'اليوم مغلق'; badge.className = 'status-pill status-closed';
+      if (badgeText) badgeText.textContent = 'مغلق';
+      if (badge) badge.className = 'status-pill status-closed';
       document.getElementById('btnCashIcon').textContent = '✓';
       document.getElementById('btnCashText').textContent = 'تحديث اعتماد واغلاق اليوم';
       meta.textContent = `مغلق للتاريخ ${data.dateKey} بقيمة ${fmt(data.cashBox)} ل.س — المستخدم: ${data.cashReporterName || '-'}`;
     } else {
-      badge.textContent = 'اليوم مفتوح'; badge.className = 'status-pill status-open';
+      if (badgeText) badgeText.textContent = 'مفتوح';
+      if (badge) badge.className = 'status-pill status-open';
       document.getElementById('btnCashIcon').textContent = '✓';
       document.getElementById('btnCashText').textContent = 'اعتماد واغلاق اليوم';
       meta.textContent = `اليوم مفتوح للتاريخ ${data.dateKey} — لم يتم الاعتماد والإغلاق بعد.`;
@@ -1486,23 +1732,16 @@
     document.getElementById('todayPayBody').innerHTML = payList.length
       ? payList.map(r => {
           const isAdv = (r.type === 'سلفة' || String(r.item || '').includes('سلفة'));
-          return `<tr><td>${escapeHtml(r.item)}</td><td class="${isAdv ? 'amt-adv' : 'amt-pay'}">${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td><td>${escapeHtml(extractTimeOnly(r))}</td></tr>`;
+          return `<tr><td><div class="tbl-item-name">${escapeHtml(r.item)}</div><div class="tbl-item-meta">${escapeHtml(r.user)} • ${escapeHtml(extractTimeOnly(r))}</div></td><td class="${isAdv ? 'amt-adv' : 'amt-pay'}">${fmt(r.amount)}</td></tr>`;
         }).join('')
-      : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد مدفوعات</td></tr>';
+      : '<tr><td colspan="2" style="text-align:center;color:#94a3b8;">لا توجد مدفوعات</td></tr>';
 
     const salesList = Array.isArray(data.sales) ? data.sales : [];
     document.getElementById('todaySalesCount').textContent = salesList.length;
     document.getElementById('todaySalesTotal').textContent = fmt(currentDashTotals.salesTotal) + ' ل.س';
     document.getElementById('todaySalesBody').innerHTML = salesList.length
-      ? salesList.map(r => `<tr><td>${escapeHtml(r.item)}</td><td class="amt-sales">${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td><td>${escapeHtml(extractTimeOnly(r))}</td></tr>`).join('')
-      : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد مبيعات</td></tr>';
-
-    const netDiff = currentDashTotals.salesTotal - currentDashTotals.paymentsTotal;
-    const netDiffEl = document.getElementById('todayNetDiff');
-    if (netDiffEl) {
-      netDiffEl.textContent = (netDiff > 0 ? '+' : '') + fmt(netDiff) + ' ل.س';
-      netDiffEl.style.color = netDiff >= 0 ? 'var(--sales-head)' : 'var(--danger)';
-    }
+      ? salesList.map(r => `<tr><td><div class="tbl-item-name">${escapeHtml(r.item)}</div><div class="tbl-item-meta">${escapeHtml(r.user)} • ${escapeHtml(extractTimeOnly(r))}</div></td><td class="amt-sales">${fmt(r.amount)}</td></tr>`).join('')
+      : '<tr><td colspan="2" style="text-align:center;color:#94a3b8;">لا توجد مبيعات</td></tr>';
   }
 
   function submitTransaction() {
@@ -1548,14 +1787,22 @@
       .then(res => {
         btn.disabled = false; if (!handleResponseGuard(res)) return;
         lastSearchData = Object.assign({}, res, { from, to });
-        document.getElementById('searchCashBody').innerHTML = (res.cashReports && res.cashReports.length)
-          ? res.cashReports.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${fmt(r.prevCarry)}</td><td>${fmt(r.paymentsTotal)}</td><td>${fmt(r.salesTotal)}</td><td>${r.cashBox !== '' ? fmt(r.cashBox) : '-'}</td><td><b>${fmt(r.netTotal)}</b></td><td>${escapeHtml(r.user)}</td></tr>`).join('')
+        const cashRows = res.cashReports || [];
+        document.getElementById('searchCashCount').textContent = cashRows.length;
+        document.getElementById('searchCashBody').innerHTML = cashRows.length
+          ? cashRows.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${fmt(r.prevCarry)}</td><td>${fmt(r.paymentsTotal)}</td><td>${fmt(r.salesTotal)}</td><td>${r.cashBox !== '' ? fmt(r.cashBox) : '-'}</td><td><b>${fmt(r.netTotal)}</b></td><td>${escapeHtml(r.user)}</td></tr>`).join('')
           : '<tr><td colspan="7" style="text-align:center;color:#94a3b8;">لا توجد تقارير</td></tr>';
-        document.getElementById('searchSalesBody').innerHTML = (res.sales && res.sales.length)
-          ? res.sales.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') + `<tr class="total-row"><td colspan="3">المجموع</td><td>${fmt(res.salesTotal)}</td></tr>`
+        const sRows = res.sales || [];
+        document.getElementById('searchSalesCount').textContent = sRows.length;
+        document.getElementById('searchSalesHeaderTotal').textContent = fmt(res.salesTotal) + ' ل.س';
+        document.getElementById('searchSalesBody').innerHTML = sRows.length
+          ? sRows.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') + `<tr class="total-row"><td colspan="3">المجموع</td><td>${fmt(res.salesTotal)}</td></tr>`
           : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد نتائج</td></tr>';
-        document.getElementById('searchPayBody').innerHTML = (res.payments && res.payments.length)
-          ? res.payments.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') + `<tr class="total-row"><td colspan="3">المجموع</td><td>${fmt(res.paymentsTotal)}</td></tr>`
+        const pRows = res.payments || [];
+        document.getElementById('searchPayCount').textContent = pRows.length;
+        document.getElementById('searchPayHeaderTotal').textContent = fmt(res.paymentsTotal) + ' ل.س';
+        document.getElementById('searchPayBody').innerHTML = pRows.length
+          ? pRows.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') + `<tr class="total-row"><td colspan="3">المجموع</td><td>${fmt(res.paymentsTotal)}</td></tr>`
           : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد نتائج</td></tr>';
         document.getElementById('pdfSalesTotal').textContent = fmt(res.salesTotal);
         document.getElementById('pdfPayTotal').textContent = fmt(res.paymentsTotal);
@@ -1724,19 +1971,35 @@
     )
       .then(res => {
         btn.disabled = false; if (!handleResponseGuard(res)) return;
-        document.getElementById('itemSalesBody').innerHTML = (res.sales && res.sales.length)
-          ? res.sales.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') + `<tr class="total-row"><td colspan="3">المجموع</td><td>${fmt(res.salesTotal)}</td></tr>`
+        const sRows = res.sales || [];
+        document.getElementById('itemSalesCount').textContent = sRows.length;
+        document.getElementById('itemSalesHeaderTotal').textContent = fmt(res.salesTotal) + ' ل.س';
+        document.getElementById('itemSalesBody').innerHTML = sRows.length
+          ? sRows.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') + `<tr class="total-row"><td colspan="3">المجموع</td><td>${fmt(res.salesTotal)}</td></tr>`
           : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد نتائج</td></tr>';
-        document.getElementById('itemPayBody').innerHTML = (res.payments && res.payments.length)
-          ? res.payments.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') + `<tr class="total-row"><td colspan="3">المجموع</td><td>${fmt(res.paymentsTotal)}</td></tr>`
+        const pRows = res.payments || [];
+        document.getElementById('itemPayCount').textContent = pRows.length;
+        document.getElementById('itemPayHeaderTotal').textContent = fmt(res.paymentsTotal) + ' ل.س';
+        document.getElementById('itemPayBody').innerHTML = pRows.length
+          ? pRows.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') + `<tr class="total-row"><td colspan="3">المجموع</td><td>${fmt(res.paymentsTotal)}</td></tr>`
           : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد نتائج</td></tr>';
       })
       .catch(() => { btn.disabled = false; });
   }
 
   function loadAnalytics() {
+    const ym = document.getElementById('analyticsMonth').value;
+    const hint = document.getElementById('analyticsEmptyHint');
+    const results = document.getElementById('analyticsResults');
+    if (!ym) {
+      if (hint) hint.classList.remove('hidden');
+      if (results) results.classList.add('hidden');
+      if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+      return;
+    }
+    if (hint) hint.classList.add('hidden');
+    if (results) results.classList.remove('hidden');
     if (typeof Chart === 'undefined') { showToast('مكتبة الرسوم البيانية غير متاحة حالياً.'); return; }
-    const ym = document.getElementById('analyticsMonth').value || todayStr().slice(0, 7);
     callServer('getMonthlyAnalytics', sessionToken, ym)
       .then(res => {
         if (!handleResponseGuard(res)) return;
@@ -1764,15 +2027,36 @@
       .catch(() => {});
   }
 
-  function loadReturnables() {
+  function loadReturnables(fromSearchBtn) {
+    const selectedType = document.getElementById('returnsTypeFilter').value;
+    const tbody = document.getElementById('returnsBody');
+    if (!selectedType) {
+      if (fromSearchBtn) showToast('اختر نوع العملية أولاً.');
+      document.getElementById('returnsCount').textContent = '0';
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">اختر نوع العملية واضغط بحث</td></tr>';
+      return;
+    }
+    const btn = document.getElementById('btnReturnsSearch');
+    if (btn) btn.disabled = true;
     callServer('getReturnableTransactions', sessionToken)
       .then(res => {
+        if (btn) btn.disabled = false;
         if (!handleResponseGuard(res)) return;
-        const rows = res.rows || [], canReturn = res.canReturnTx !== false, banner = document.getElementById('returnsLockBanner');
+        const allRows = res.rows || [];
+        const rows = allRows.filter(r => {
+          const itemTxt = String(r.item || '');
+          const t = String(r.type || '');
+          const s = String(r.sheetName || '');
+          if (selectedType === 'مبيع') return t === 'بيع' || t === 'مبيع' || s === 'المبيعات';
+          if (selectedType === 'سلفة') return t === 'سلفة' || s === 'السلف' || (s === 'المدفوعات' && /سلفة/.test(itemTxt));
+          if (selectedType === 'مدفوعات') return t === 'مدفوعات' || (s === 'المدفوعات' && t !== 'سلفة' && !/سلفة/.test(itemTxt));
+          return true;
+        });
+        const canReturn = res.canReturnTx !== false, banner = document.getElementById('returnsLockBanner');
         if (!canReturn && res.lockReason) { banner.textContent = '🔒 ' + res.lockReason; banner.classList.remove('hidden'); }
         else banner.classList.add('hidden');
 
-        const tbody = document.getElementById('returnsBody');
+        document.getElementById('returnsCount').textContent = rows.length;
         tbody.innerHTML = rows.length
           ? rows.map(r => `<tr>
               <td>${escapeHtml(r.item)}</td>
@@ -1786,20 +2070,20 @@
                   data-amount="${Number(r.amount)}">إرجاع</button>
               </td>
             </tr>`).join('')
-          : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد عمليات لليوم الحالي</td></tr>';
+          : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد عمليات من هذا النوع لليوم الحالي</td></tr>';
 
-        tbody.querySelectorAll('.return-row-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
+        tbody.querySelectorAll('.return-row-btn').forEach(b => {
+          b.addEventListener('click', () => {
             openReturnModal(
-              btn.dataset.sheet,
-              Number(btn.dataset.row),
-              btn.dataset.item,
-              Number(btn.dataset.amount)
+              b.dataset.sheet,
+              Number(b.dataset.row),
+              b.dataset.item,
+              Number(b.dataset.amount)
             );
           });
         });
       })
-      .catch(() => {});
+      .catch(() => { if (btn) btn.disabled = false; });
   }
 
   function loadReturnsArchive() {
@@ -1811,6 +2095,7 @@
         if (btn) btn.disabled = false;
         if (!handleResponseGuard(res)) return;
         const rows = res.rows || [];
+        document.getElementById('archCount').textContent = rows.length;
         document.getElementById('returnsArchiveBody').innerHTML = rows.length
           ? rows.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${fmt(r.amount)}</td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.creator)}</td><td>${escapeHtml(r.reason)}</td><td>${escapeHtml(r.returnedBy)}</td><td>${escapeHtml(r.returnedAt)}</td></tr>`).join('')
           : '<tr><td colspan="8" style="text-align:center;color:#94a3b8;">لا توجد عمليات مرتجعة</td></tr>';
@@ -1824,6 +2109,7 @@
         if (!handleResponseGuard(res)) return;
         usersCache = res.users || [];
         const tbody = document.getElementById('usersBody');
+        document.getElementById('usersCount').textContent = usersCache.length;
         tbody.innerHTML = usersCache.length
           ? usersCache.map(u => `<tr>
               <td>${escapeHtml(u.username)}</td><td>${escapeHtml(u.name)}</td><td>${escapeHtml(u.role)}</td><td>${(u.active === true || u.active === 'true') ? 'نشط' : 'موقوف'}</td>
@@ -1889,7 +2175,7 @@
     ['searchFrom','searchTo','itemTo','archTo'].forEach(id => document.getElementById(id).value = t);
     document.getElementById('itemFrom').value = t.slice(0, 8) + '01';
     document.getElementById('archFrom').value = t.slice(0, 8) + '01';
-    document.getElementById('analyticsMonth').value = t.slice(0, 7);
+    document.getElementById('analyticsMonth').value = '';
     document.getElementById('headerDateText').textContent = formatHeaderDate();
 
     const loginPass = document.getElementById('loginPass');
