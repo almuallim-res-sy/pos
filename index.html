@@ -1392,6 +1392,33 @@
   const BUSINESS_DAY_CUTOFF_HOUR = 3;
   const SESSION_STORAGE_KEY = 'CASHBOX_SESSION_V1';
   const ACTIVE_TAB_KEY = 'CASHBOX_ACTIVE_TAB_V1';
+  const DASH_CACHE_KEY = 'CASHBOX_DASH_CACHE_V1';
+
+  function saveDashCache(data) {
+    try {
+      if (!data || data.ok === false) return;
+      localStorage.setItem(DASH_CACHE_KEY, JSON.stringify({ businessDay: todayStr(), data }));
+    } catch (e) {}
+  }
+
+  function loadDashCache() {
+    try {
+      const raw = localStorage.getItem(DASH_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.businessDay !== todayStr() || !parsed.data) {
+        localStorage.removeItem(DASH_CACHE_KEY);
+        return null;
+      }
+      return parsed.data;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearDashCache() {
+    try { localStorage.removeItem(DASH_CACHE_KEY); } catch (e) {}
+  }
 
   let sessionToken = '', currentRole = 'كاشير', activePageId = 'transfer', usersCache = [];
   let chartInstance = null, sparklineInstance = null, currentCashReported = false;
@@ -1505,6 +1532,7 @@
 
   function forceRelogin(msg) {
     sessionToken = ''; localStorage.removeItem(SESSION_STORAGE_KEY);
+    clearDashCache();
     closeUnifiedModal();
     document.getElementById('mainApp').classList.add('hidden');
     document.getElementById('loginModal').classList.remove('hidden');
@@ -1657,17 +1685,17 @@
     const u = document.getElementById('loginUser').value.trim(), p = document.getElementById('loginPass').value.trim();
     if (!u || !p) { showToast('يرجى إدخال اسم المستخدم وكلمة السر.'); return; }
     const btn = document.getElementById('btnLogin'); btn.disabled = true;
-    callServer('loginUser', u, p)
+    callServer('loginUser', u, p, true)
       .then(res => {
         btn.disabled = false;
         if (!res || !res.ok) { showToast((res && res.message) || 'فشل الدخول.'); return; }
         localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(res.session));
-        activateSession(res.session);
+        activateSession(res.session, res.dashboard || null);
       })
       .catch(() => { btn.disabled = false; });
   }
 
-  function activateSession(sess) {
+  function activateSession(sess, preloadedDash = null) {
     sessionToken = sess.token;
     document.getElementById('currentUserName').textContent = sess.name;
     document.getElementById('headerDateText').textContent = formatHeaderDate();
@@ -1677,8 +1705,8 @@
 
     const savedTab = localStorage.getItem(ACTIVE_TAB_KEY) || 'transfer';
     const targetBtn = document.querySelector(`.tab-btn[data-page="${savedTab}"]`);
-    if (targetBtn && !targetBtn.classList.contains('hidden')) showPage(savedTab, targetBtn, true);
-    else showPage('transfer', document.querySelector('.tab-btn[data-page="transfer"]'), true);
+    if (targetBtn && !targetBtn.classList.contains('hidden')) showPage(savedTab, targetBtn, true, preloadedDash);
+    else showPage('transfer', document.querySelector('.tab-btn[data-page="transfer"]'), true, preloadedDash);
   }
 
   function doLogout() {
@@ -1688,7 +1716,7 @@
       .catch(() => forceRelogin('تم تسجيل الخروج.'));
   }
 
-  function showPage(id, btn, save = true) {
+  function showPage(id, btn, save = true, preloadedDash = null) {
     if (currentRole !== 'أدمن' && ['analytics','users','returnsArchive'].includes(id)) return;
     if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
     if (sparklineInstance) { sparklineInstance.destroy(); sparklineInstance = null; }
@@ -1710,7 +1738,11 @@
       return;
     }
     if (id === 'transfer') {
-      loadDashboard();
+      if (preloadedDash && preloadedDash.ok !== false) {
+        renderDashboard(preloadedDash);
+      } else {
+        loadDashboard();
+      }
       const sec = document.getElementById('cashSection');
       if (sec && !sec.classList.contains('hidden')) {
         requestAnimationFrame(() => renderSparkline(currentDashTotals.cashBoxSeries));
@@ -1777,6 +1809,7 @@
   }
 
   function renderDashboard(data) {
+    saveDashCache(data);
     currentCashReported = !!data.isCashReported;
     const policy = data.lockPolicy || { locked: false, canSaveCash: true, canAddTx: true, reason: '' };
     currentDashTotals = {
@@ -2280,11 +2313,28 @@
       try {
         const s = JSON.parse(saved);
         if (s && s.token && s.businessDay === t) {
-          callServer('checkSession', s.token)
+          const cachedDash = loadDashCache();
+          if (cachedDash) {
+            activateSession(s, cachedDash);
+          }
+          callServer('checkSession', s.token, true)
             .then(chk => {
-              if (chk && chk.ok) activateSession(chk.session); else forceRelogin();
+              if (chk && chk.ok) {
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(chk.session));
+                if (cachedDash) {
+                  sessionToken = chk.session.token;
+                  document.getElementById('currentUserName').textContent = chk.session.name;
+                  applyRolePermissions(chk.session.role);
+                  if (chk.dashboard && chk.dashboard.ok !== false) renderDashboard(chk.dashboard);
+                  else if (activePageId === 'transfer') loadDashboard();
+                } else {
+                  activateSession(chk.session, chk.dashboard || null);
+                }
+              } else {
+                forceRelogin();
+              }
             })
-            .catch(() => forceRelogin());
+            .catch(() => { if (!cachedDash) forceRelogin(); });
           return;
         }
       } catch (e) {}
