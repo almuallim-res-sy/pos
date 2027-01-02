@@ -1395,20 +1395,22 @@
   </div>
 
   <footer class="app-footer no-print">
-    صندوقي — <span class="app-version-text">V 1.5</span>
+    صندوقي — <span class="app-version-text">V 1.6</span>
   </footer>
 </div>
 
 <div id="toast" class="toast"></div>
 
 <script>
-  const APP_VERSION = 'V 1.5';
+  const APP_VERSION = 'V 1.6';
   const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwLxZ-grkgRwyv44klpa0PCImjMGjkdvsARebzD7WcXdDeIkZNtCR2NwOnbRAMoLSA5/exec';
   const TZ = 'Asia/Damascus';
   const BUSINESS_DAY_CUTOFF_HOUR = 3;
   const SESSION_STORAGE_KEY = 'CASHBOX_SESSION_V1';
   const ACTIVE_TAB_KEY = 'CASHBOX_ACTIVE_TAB_V1';
   const DASH_CACHE_KEY = 'CASHBOX_DASH_CACHE_V1';
+  const PENDING_TX_QUEUE_KEY = 'CASHBOX_PENDING_TX_V1';
+  const SERVER_TIMEOUT_MS = 25000;
 
   function saveDashCache(data) {
     try {
@@ -1436,9 +1438,47 @@
     try { localStorage.removeItem(DASH_CACHE_KEY); } catch (e) {}
   }
 
+  function loadPendingTxQueue() {
+    try {
+      const raw = localStorage.getItem(PENDING_TX_QUEUE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function savePendingTxQueue(list) {
+    try {
+      if (!Array.isArray(list) || !list.length) localStorage.removeItem(PENDING_TX_QUEUE_KEY);
+      else localStorage.setItem(PENDING_TX_QUEUE_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function enqueuePendingTx(entry) {
+    const list = loadPendingTxQueue();
+    if (entry && entry.requestId && !list.some(x => x && x.requestId === entry.requestId)) {
+      list.push(entry);
+      savePendingTxQueue(list);
+    }
+    return list;
+  }
+
+  function removePendingTx(requestId) {
+    if (!requestId) return;
+    const next = loadPendingTxQueue().filter(x => x && x.requestId !== requestId);
+    savePendingTxQueue(next);
+  }
+
+  function getPendingTxForDay(dateKey) {
+    const d = dateKey || todayStr();
+    return loadPendingTxQueue().filter(x => x && x.date === d);
+  }
+
   let sessionToken = '', currentRole = 'كاشير', activePageId = 'transfer', usersCache = [];
   let chartInstance = null, sparklineInstance = null, currentCashReported = false;
   let currentDashTotals = { prevCarry: 0, salesTotal: 0, paymentsTotal: 0, cashBox: '', cashBoxSeries: [] };
+  let lastDashboardData = null, isSyncingPendingTx = false;
   let lastSearchData = { sales: [], payments: [], cashReports: [], salesTotal: 0, paymentsTotal: 0, from: '', to: '' };
   let modalMode = null, pendingCashPayload = null, pendingTxPayload = null, pendingReturnPayload = null, pendingDeleteUsername = '';
   let hasRunDateSearch = false, hasLoadedArchive = false;
@@ -1522,19 +1562,35 @@
     if (btnCancel) btnCancel.disabled = !!isLoading;
   }
 
-  async function callServer(fnName, ...args) {
+  async function callServerWithOptions(fnName, options, ...args) {
+    const opts = options || {};
+    const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : SERVER_TIMEOUT_MS;
+    const silent = !!opts.silent;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timerId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
-      const response = await fetch(GAS_API_URL, {
+      const fetchOpts = {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: fnName, args })
-      });
+      };
+      if (controller) fetchOpts.signal = controller.signal;
+      const response = await fetch(GAS_API_URL, fetchOpts);
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return await response.json();
     } catch (err) {
-      showToast('فشل الاتصال بالخادم: ' + errMsg(err));
+      if (!silent) {
+        const msg = (err && err.name === 'AbortError') ? 'انتهت مهلة الاتصال بالخادم.' : errMsg(err);
+        showToast('فشل الاتصال بالخادم: ' + msg);
+      }
       throw err;
+    } finally {
+      if (timerId) clearTimeout(timerId);
     }
+  }
+
+  function callServer(fnName, ...args) {
+    return callServerWithOptions(fnName, {}, ...args);
   }
 
   function handleResponseGuard(res) {
@@ -1614,6 +1670,70 @@
     showModalShell('deleteUser', 'تأكيد حذف المستخدم', '', 'btn btn-danger', 'تأكيد الحذف');
   }
 
+  async function syncPendingTransactions(opts) {
+    const o = opts || {};
+    if (isSyncingPendingTx || !sessionToken) return;
+    const queue = loadPendingTxQueue();
+    if (!queue.length) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (o.fromUserSubmit) showToast('تم حفظ العملية في المتصفح وسيتم رفعها تلقائياً عند توفر الاتصال.');
+      return;
+    }
+
+    isSyncingPendingTx = true;
+    let syncedCount = 0;
+    let latestDash = null;
+    try {
+      for (const tx of queue) {
+        if (!tx || !tx.requestId) continue;
+        try {
+          const res = await callServerWithOptions(
+            'addTransaction',
+            { silent: true, timeoutMs: SERVER_TIMEOUT_MS },
+            sessionToken,
+            {
+              date: tx.date,
+              time: tx.time,
+              item: tx.item,
+              amount: tx.amount,
+              type: tx.type,
+              requestId: tx.requestId
+            }
+          );
+          if (res && res.ok) {
+            removePendingTx(tx.requestId);
+            syncedCount++;
+            if (res.data && res.data.ok !== false) latestDash = res.data;
+          } else if (res && res.ok === false) {
+            if (res.requireRelogin) {
+              forceRelogin(res.message || 'يرجى تسجيل الدخول لليوم الجديد.');
+              break;
+            }
+            removePendingTx(tx.requestId);
+            showToast(res.message || 'تعذّر رفع العملية.');
+          }
+        } catch (err) {
+          if (o.fromUserSubmit) {
+            showToast('الاتصال بطيء أو مقطوع؛ تم حفظ العملية في المتصفح وسيتم رفعها تلقائياً.');
+          }
+          break;
+        }
+      }
+    } finally {
+      isSyncingPendingTx = false;
+      if (latestDash) {
+        renderDashboard(latestDash);
+      } else if (lastDashboardData) {
+        renderDashboard(lastDashboardData);
+      }
+      if (syncedCount > 0) {
+        showToast(o.fromUserSubmit && syncedCount === 1
+          ? 'تم إرسال العملية بنجاح.'
+          : 'تم رفع ' + syncedCount + ' عملية معلّقة بنجاح.');
+      }
+    }
+  }
+
   function applyDashboardFromResponse(res) {
     if (res && res.data && res.data.ok !== false) {
       renderDashboard(res.data);
@@ -1649,20 +1769,38 @@
         })
         .catch(() => { setModalLoading(false); closeUnifiedModal(); });
     } else if (modalMode === 'tx' && pendingTxPayload) {
-      setModalLoading(true); const payload = pendingTxPayload;
-      callServer('addTransaction', sessionToken, payload)
-        .then(res => {
-          setModalLoading(false); closeUnifiedModal();
-          if (!handleResponseGuard(res)) return;
-          showToast(res.message);
-          if (res.ok) {
-            document.getElementById('txItem').value = '';
-            document.getElementById('txAmount').value = '';
-            document.getElementById('txType').selectedIndex = 0;
-            applyDashboardFromResponse(res);
-          }
-        })
-        .catch(() => { setModalLoading(false); closeUnifiedModal(); });
+      const payload = Object.assign({}, pendingTxPayload);
+      const userName = (document.getElementById('currentUserName') && document.getElementById('currentUserName').textContent.trim()) || 'أنت';
+      enqueuePendingTx({
+        requestId: payload.requestId,
+        date: payload.date,
+        time: payload.time,
+        item: payload.item,
+        amount: payload.amount,
+        type: payload.type,
+        user: userName,
+        createdAt: Date.now()
+      });
+      closeUnifiedModal();
+      document.getElementById('txItem').value = '';
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txType').selectedIndex = 0;
+      if (lastDashboardData) {
+        renderDashboard(lastDashboardData);
+      } else {
+        renderDashboard({
+          ok: true,
+          dateKey: payload.date,
+          prevCarry: currentDashTotals.prevCarry || 0,
+          salesTotal: currentDashTotals.salesTotal || 0,
+          paymentsTotal: currentDashTotals.paymentsTotal || 0,
+          cashBox: currentDashTotals.cashBox || '',
+          cashBoxSeries: currentDashTotals.cashBoxSeries || [],
+          sales: [],
+          payments: []
+        });
+      }
+      syncPendingTransactions({ fromUserSubmit: true });
     } else if (modalMode === 'return' && pendingReturnPayload) {
       const reason = document.getElementById('returnReasonInput').value.trim();
       if (!reason) { showToast('يرجى كتابة سبب الإرجاع.'); return; }
@@ -1831,18 +1969,29 @@
   function loadDashboard() {
     const dateVal = todayStr();
     document.getElementById('headerDateText').textContent = formatHeaderDate();
+    syncPendingTransactions({ quietIfOffline: true });
     callServer('getDashboardData', sessionToken, dateVal)
       .then(res => { if (handleResponseGuard(res)) renderDashboard(res); })
       .catch(() => {});
   }
 
   function renderDashboard(data) {
+    lastDashboardData = data;
     saveDashCache(data);
     currentCashReported = !!data.isCashReported;
     const policy = data.lockPolicy || { locked: false, canSaveCash: true, canAddTx: true, reason: '' };
+    const dateKey = data.dateKey || todayStr();
+    const pendingForDay = getPendingTxForDay(dateKey);
+    const pendingSales = pendingForDay.filter(tx => tx.type === 'مبيع').map(tx => Object.assign({}, tx, { _pending: true }));
+    const pendingPay = pendingForDay.filter(tx => tx.type !== 'مبيع').map(tx => Object.assign({}, tx, { _pending: true }));
+    const pendingSalesSum = pendingSales.reduce((acc, tx) => acc + Number(tx.amount || 0), 0);
+    const pendingPaySum = pendingPay.reduce((acc, tx) => acc + Number(tx.amount || 0), 0);
+
     currentDashTotals = {
-      prevCarry: Number(data.prevCarry || 0), salesTotal: Number(data.salesTotal || 0),
-      paymentsTotal: Number(data.paymentsTotal || 0), cashBox: data.cashBox,
+      prevCarry: Number(data.prevCarry || 0),
+      salesTotal: Number(data.salesTotal || 0) + pendingSalesSum,
+      paymentsTotal: Number(data.paymentsTotal || 0) + pendingPaySum,
+      cashBox: data.cashBox,
       cashBoxSeries: Array.isArray(data.cashBoxSeries) ? data.cashBoxSeries : []
     };
     document.getElementById('dashPrev').textContent = fmt(currentDashTotals.prevCarry) + ' ل.س';
@@ -1879,21 +2028,22 @@
       meta.textContent = `اليوم مفتوح للتاريخ ${data.dateKey} — لم يتم الاعتماد والإغلاق بعد.`;
     }
 
-    const payList = Array.isArray(data.payments) ? data.payments : [];
+    const pendingBadgeHtml = '<span style="display:inline-block;margin-right:6px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;background:#FEF3C7;color:#92400E;">⏳ بانتظار الرفع</span>';
+    const payList = pendingPay.slice().reverse().concat(Array.isArray(data.payments) ? data.payments : []);
     document.getElementById('todayPayCount').textContent = payList.length;
     document.getElementById('todayPayTotal').textContent = fmt(currentDashTotals.paymentsTotal) + ' ل.س';
     document.getElementById('todayPayBody').innerHTML = payList.length
       ? payList.map(r => {
           const isAdv = (r.type === 'سلفة' || String(r.item || '').includes('سلفة'));
-          return `<tr><td><div class="tbl-item-name">${escapeHtml(r.item)}</div><div class="tbl-item-meta">${escapeHtml(r.user)} • ${escapeHtml(extractTimeOnly(r))}</div></td><td class="${isAdv ? 'amt-adv' : 'amt-pay'}">${fmt(r.amount)}</td></tr>`;
+          return `<tr><td><div class="tbl-item-name">${escapeHtml(r.item)}${r._pending ? pendingBadgeHtml : ''}</div><div class="tbl-item-meta">${escapeHtml(r.user)} • ${escapeHtml(extractTimeOnly(r))}</div></td><td class="${isAdv ? 'amt-adv' : 'amt-pay'}">${fmt(r.amount)}</td></tr>`;
         }).join('')
       : '<tr><td colspan="2" style="text-align:center;color:#94a3b8;">لا توجد مدفوعات</td></tr>';
 
-    const salesList = Array.isArray(data.sales) ? data.sales : [];
+    const salesList = pendingSales.slice().reverse().concat(Array.isArray(data.sales) ? data.sales : []);
     document.getElementById('todaySalesCount').textContent = salesList.length;
     document.getElementById('todaySalesTotal').textContent = fmt(currentDashTotals.salesTotal) + ' ل.س';
     document.getElementById('todaySalesBody').innerHTML = salesList.length
-      ? salesList.map(r => `<tr><td><div class="tbl-item-name">${escapeHtml(r.item)}</div><div class="tbl-item-meta">${escapeHtml(r.user)} • ${escapeHtml(extractTimeOnly(r))}</div></td><td class="amt-sales">${fmt(r.amount)}</td></tr>`).join('')
+      ? salesList.map(r => `<tr><td><div class="tbl-item-name">${escapeHtml(r.item)}${r._pending ? pendingBadgeHtml : ''}</div><div class="tbl-item-meta">${escapeHtml(r.user)} • ${escapeHtml(extractTimeOnly(r))}</div></td><td class="amt-sales">${fmt(r.amount)}</td></tr>`).join('')
       : '<tr><td colspan="2" style="text-align:center;color:#94a3b8;">لا توجد مبيعات</td></tr>';
   }
 
@@ -1912,7 +2062,8 @@
       showToast('يرجى تعبئة المادة والمبلغ بشكل صحيح.');
       return;
     }
-    openTxConfirmModal({ date, time, item, amount, type });
+    const requestId = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    openTxConfirmModal({ date, time, item, amount, type, requestId });
   }
 
   function submitCashReport() {
@@ -2001,7 +2152,7 @@
     const aoa = [];
     const merges = [];
     const stylesByRow = [];
-    const colLetters = ['A','B','C','D','E','F','G','H'];
+    const colLetters = ['A','B','C','D','E','F','G'];
 
     function pushRow(vals, rowStyles) {
       const r = aoa.length;
@@ -2010,42 +2161,39 @@
       return r;
     }
 
-    let r = pushRow([title, '', '', '', '', '', '', ''], Array(8).fill(titleStyle));
-    merges.push({ s: { r, c: 0 }, e: { r, c: 7 } });
+    let r = pushRow([title, '', '', '', '', '', ''], Array(7).fill(titleStyle));
+    merges.push({ s: { r, c: 0 }, e: { r, c: 6 } });
 
-    r = pushRow(['معلومات الصندوق ليوم البحث', '', '', '', '', '', '', ''], Array(8).fill(subHdrStyle));
-    merges.push({ s: { r, c: 0 }, e: { r, c: 7 } });
+    r = pushRow(['معلومات الصندوق ليوم البحث', '', '', '', '', '', ''], Array(7).fill(subHdrStyle));
+    merges.push({ s: { r, c: 0 }, e: { r, c: 6 } });
 
-    r = pushRow(['التاريخ', 'مدور الصندوق', 'المدفوعات', 'المبيعات', 'الصندوق', 'ناتج الصندوق', 'المستخدم', ''], Array(8).fill(cashHdrStyle));
-    merges.push({ s: { r, c: 6 }, e: { r, c: 7 } });
+    pushRow(['التاريخ', 'مدور الصندوق', 'المدفوعات', 'المبيعات', 'الصندوق', 'ناتج الصندوق', 'المستخدم'], Array(7).fill(cashHdrStyle));
 
     cashRows.forEach(row => {
-      const rowSt = [cellStyle, numStyle, numStyle, numStyle, numStyle, numStyle, cellStyle, cellStyle];
-      const rr = pushRow([
+      const rowSt = [cellStyle, numStyle, numStyle, numStyle, numStyle, numStyle, cellStyle];
+      pushRow([
         row.date || '',
         Number(row.prevCarry || 0),
         Number(row.paymentsTotal || 0),
         Number(row.salesTotal || 0),
         (row.cashBox === '' || row.cashBox === null || row.cashBox === undefined) ? null : Number(row.cashBox),
         Number(row.netTotal || 0),
-        String(row.user || '').trim() || 'غير مسجل',
-        ''
+        String(row.user || '').trim() || 'غير مسجل'
       ], rowSt);
-      merges.push({ s: { r: rr, c: 6 }, e: { r: rr, c: 7 } });
     });
 
-    pushRow(['', '', '', '', '', '', '', ''], []);
+    pushRow(['', '', '', '', '', '', ''], []);
 
-    r = pushRow(['المبيعات', '', '', '', 'المدفوعات', '', '', ''], [
-      salesBannerStyle, salesBannerStyle, salesBannerStyle, salesBannerStyle,
-      payBannerStyle, payBannerStyle, payBannerStyle, payBannerStyle
+    r = pushRow(['المبيعات', '', '', 'المدفوعات', '', '', ''], [
+      salesBannerStyle, salesBannerStyle, salesBannerStyle,
+      payBannerStyle, payBannerStyle, payBannerStyle, null
     ]);
-    merges.push({ s: { r, c: 0 }, e: { r, c: 3 } });
-    merges.push({ s: { r, c: 4 }, e: { r, c: 7 } });
+    merges.push({ s: { r, c: 0 }, e: { r, c: 2 } });
+    merges.push({ s: { r, c: 3 }, e: { r, c: 5 } });
 
     pushRow(
-      ['التاريخ', 'اسم المادة', 'المبلغ', 'المستخدم', 'التاريخ', 'اسم المادة', 'المبلغ', 'المستخدم'],
-      [salesColHdrStyle, salesColHdrStyle, salesColHdrStyle, salesColHdrStyle, payColHdrStyle, payColHdrStyle, payColHdrStyle, payColHdrStyle]
+      ['اسم المادة', 'المبلغ', 'المستخدم', 'اسم المادة', 'المبلغ', 'المستخدم', ''],
+      [salesColHdrStyle, salesColHdrStyle, salesColHdrStyle, payColHdrStyle, payColHdrStyle, payColHdrStyle, null]
     );
 
     const dataStartRow1 = aoa.length + 1;
@@ -2053,42 +2201,40 @@
     for (let i = 0; i < len; i++) {
       const s = sList[i], p = pList[i];
       pushRow([
-        s ? (s.date || '') : '',
         s ? (s.item || '') : '',
         s ? Number(s.amount || 0) : null,
         s ? (String(s.user || '').trim() || 'غير مسجل') : '',
-        p ? (p.date || '') : '',
         p ? (p.item || '') : '',
         p ? Number(p.amount || 0) : null,
-        p ? (String(p.user || '').trim() || 'غير مسجل') : ''
-      ], [cellStyle, cellStyle, numStyle, cellStyle, cellStyle, cellStyle, numStyle, cellStyle]);
+        p ? (String(p.user || '').trim() || 'غير مسجل') : '',
+        ''
+      ], [cellStyle, numStyle, cellStyle, cellStyle, numStyle, cellStyle, null]);
     }
     const dataEndRow1 = Math.max(dataStartRow1, aoa.length);
 
-    const salesFormula = sList.length ? { f: `SUM(C${dataStartRow1}:C${dataEndRow1})` } : 0;
-    const payFormula = pList.length ? { f: `SUM(G${dataStartRow1}:G${dataEndRow1})` } : 0;
+    const salesFormula = sList.length ? { f: `SUM(B${dataStartRow1}:B${dataEndRow1})` } : 0;
+    const payFormula = pList.length ? { f: `SUM(E${dataStartRow1}:E${dataEndRow1})` } : 0;
     r = pushRow([
-      'مبيعات', '', salesFormula, '',
-      'مدفوعات', '', payFormula, ''
-    ], Array(8).fill(totStyle));
-    merges.push({ s: { r, c: 0 }, e: { r, c: 1 } });
-    merges.push({ s: { r, c: 2 }, e: { r, c: 3 } });
+      'مبيعات', salesFormula, '',
+      'مدفوعات', payFormula, '', ''
+    ], [totStyle, totStyle, totStyle, totStyle, totStyle, totStyle, null]);
+    merges.push({ s: { r, c: 1 }, e: { r, c: 2 } });
     merges.push({ s: { r, c: 4 }, e: { r, c: 5 } });
-    merges.push({ s: { r, c: 6 }, e: { r, c: 7 } });
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!merges'] = merges;
     ws['!cols'] = [
-      { wch: 14 }, { wch: 24 }, { wch: 14 }, { wch: 24 },
-      { wch: 14 }, { wch: 24 }, { wch: 14 }, { wch: 24 }
+      { wch: 24 }, { wch: 16 }, { wch: 18 },
+      { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 18 }
     ];
 
     for (let ri = 0; ri < aoa.length; ri++) {
       const rowSt = stylesByRow[ri] || [];
-      for (let ci = 0; ci < 8; ci++) {
+      for (let ci = 0; ci < 7; ci++) {
+        if (!rowSt[ci]) continue;
         const ref = colLetters[ci] + (ri + 1);
         if (!ws[ref]) ws[ref] = { t: 's', v: '' };
-        if (rowSt[ci]) ws[ref].s = rowSt[ci];
+        ws[ref].s = rowSt[ci];
       }
     }
 
@@ -2319,6 +2465,16 @@
       .catch(() => { if (btn) btn.disabled = false; });
   }
 
+  window.addEventListener('online', () => {
+    if (sessionToken) syncPendingTransactions({ quietIfOffline: true });
+  });
+
+  setInterval(() => {
+    if (sessionToken && loadPendingTxQueue().length > 0 && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      syncPendingTransactions({ quietIfOffline: true });
+    }
+  }, 30000);
+
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.app-version-text').forEach(el => { el.textContent = APP_VERSION; });
     const t = todayStr();
@@ -2358,6 +2514,7 @@
                 } else {
                   activateSession(chk.session, chk.dashboard || null);
                 }
+                syncPendingTransactions({ quietIfOffline: true });
               } else {
                 forceRelogin();
               }
